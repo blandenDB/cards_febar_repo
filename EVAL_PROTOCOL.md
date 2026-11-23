@@ -87,3 +87,14 @@ A result below any bar means no claim for that question. The result is recorded 
 - **Result before the change (kept):** the end-to-end rerun of run 4's data gave the same results as run 4 (pooled 1.56x, 3 of 4 tiers; cost-of-living +0.0136; judge 99.5% / 100% / 100%). Evidence: `evidence/*_final_before_715.txt`, `evidence/11_genai_judge_run6.txt`.
 - **Change:** the Platinum card's minimum credit score is lowered from 750 to 715 (author's request, a product rule). This changes which customers qualify for Platinum and the Platinum balance transfer segment, so the data is regenerated and every stage rerun. Bars unchanged.
 - Run 5 results are reported next to runs 1 to 4.
+
+### 2026-11-23: design and protocol change before run 6 (runs 1 to 5 kept)
+
+- **Run 5 result (kept):** beats the vendor-style list 2.47x, 4 of 4 tiers; cost-of-living not met (-0.0018); 1 cohort met the growth rule. Evidence: `evidence/*` as committed at the run 5 commit.
+- **Data and campaign design changes (author's choices):** the campaign window is extended to 36 months (November 2023 to October 2026) in 12 quarterly drives; customers receive 1 to 4 offers (mean 2), at most one per drive, none after accepting a card; a repeat offer of a declined tier converts at 70% (not applied to the featured segment rules); the featured Gold and Platinum segments rise across three years; a new gasoline rule for Cashback offers (see `DATA_DESIGN.md`). Bug fixed: offers and balances no longer occur before a customer joined the bank (in runs 1 to 5, about 17,400 customers who joined after November 2024 could receive offers or balances before joining).
+- **Protocol changes:**
+  - Section 2 (split): train = 80% of customers (same hash) in months 1 to 24 (years 1 and 2); test = the other 20% in months 25 to 36 (year 3).
+  - Section 3 (timing): the customer's earlier offers (count, and count for the same card) are features; they are known at the time of each offer.
+  - Section 8 (cohort growth): periods are campaign years. Growing above 10% a year = year 2 vs year 1 above 10% (training) and year 3 vs year 2 above 10% (test), at least 200 qualified offers in each year. Results by quarterly drive are reported, not claimed.
+  - All bars (sections 6, 7, 9, 10) are unchanged.
+- Run 6 results are reported next to runs 1 to 5.

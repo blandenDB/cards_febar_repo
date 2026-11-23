@@ -4,7 +4,8 @@ CREATE OR REFRESH MATERIALIZED VIEW gold_features
 COMMENT 'One row per solicitation: point-in-time features and the accepted label. Includes protected attributes for fairness monitoring only; the model reads v_model_features, which excludes them.'
 AS
 SELECT
-  s.solicitation_id, s.customer_id, s.offer_code, s.card_product, s.sent_date, s.sent_month, s.campaign_month,
+  s.solicitation_id, s.customer_id, s.offer_code, s.card_product, s.sent_date, s.sent_month, s.campaign_month, s.campaign_year, s.drive,
+  s.prior_offers, s.prior_same_tier_offers,
   s.qualified, s.accepted,
   -- profile (static ecif attributes)
   c.city, c.state, c.zip_code, c.campaign_region, c.market_type, c.low_cost_market, c.urban_suburban, c.mass_affluent,
@@ -49,11 +50,10 @@ FROM silver_solicitations s JOIN silver_customers c ON c.customer_id = s.custome
 GROUP BY ALL;
 
 CREATE OR REFRESH MATERIALIZED VIEW gold_cohort_growth
-COMMENT 'One row per cohort (generation x market type x mass affluent x tier): qualified acceptance by 6-month period and growth versus a year earlier; growing_above_10pct when growth exceeds 10% in both the training and test periods with at least 200 qualified solicitations each (EVAL_PROTOCOL.md section 8)'
+COMMENT 'One row per cohort (generation x market type x mass affluent x tier): qualified acceptance by campaign year (Y1 Nov 2023 to Oct 2024, Y2 Nov 2024 to Oct 2025, Y3 Nov 2025 to Oct 2026) and year-over-year growth; growing_above_10pct when Y2 vs Y1 (training) and Y3 vs Y2 (test) both exceed 10% with at least 200 qualified offers each year (EVAL_PROTOCOL.md section 8, as changed before run 6)'
 AS
 WITH p AS (
-  SELECT c.generation, c.market_type, c.mass_affluent, s.card_product AS tier,
-         CAST(ceil(s.campaign_month / 6.0) AS INT) AS period,
+  SELECT c.generation, c.market_type, c.mass_affluent, s.card_product AS tier, s.campaign_year,
          count(*) AS n, avg(CAST(s.accepted AS INT)) AS rate
   FROM silver_solicitations s JOIN silver_customers c ON c.customer_id = s.customer_id
   WHERE s.qualified
@@ -61,23 +61,24 @@ WITH p AS (
 ),
 w AS (
   SELECT generation, market_type, mass_affluent, tier,
-    max(CASE WHEN period = 1 THEN n END) AS n_p1, max(CASE WHEN period = 1 THEN rate END) AS rate_p1,
-    max(CASE WHEN period = 2 THEN n END) AS n_p2, max(CASE WHEN period = 2 THEN rate END) AS rate_p2,
-    max(CASE WHEN period = 3 THEN n END) AS n_p3, max(CASE WHEN period = 3 THEN rate END) AS rate_p3,
-    max(CASE WHEN period = 4 THEN n END) AS n_p4, max(CASE WHEN period = 4 THEN rate END) AS rate_p4
+    max(CASE WHEN campaign_year = 1 THEN n END) AS n_y1, max(CASE WHEN campaign_year = 1 THEN rate END) AS rate_y1,
+    max(CASE WHEN campaign_year = 2 THEN n END) AS n_y2, max(CASE WHEN campaign_year = 2 THEN rate END) AS rate_y2,
+    max(CASE WHEN campaign_year = 3 THEN n END) AS n_y3, max(CASE WHEN campaign_year = 3 THEN rate END) AS rate_y3
   FROM p GROUP BY ALL
 )
 SELECT *,
-  try_divide(rate_p3, rate_p1) - 1 AS growth_train,
-  try_divide(rate_p4, rate_p2) - 1 AS growth_test,
-  coalesce(try_divide(rate_p3, rate_p1) - 1 > 0.10 AND try_divide(rate_p4, rate_p2) - 1 > 0.10
-           AND least(n_p1, n_p2, n_p3, n_p4) >= 200, false) AS growing_above_10pct
+  try_divide(rate_y2, rate_y1) - 1 AS growth_train,
+  try_divide(rate_y3, rate_y2) - 1 AS growth_test,
+  coalesce(try_divide(rate_y2, rate_y1) - 1 > 0.10 AND try_divide(rate_y3, rate_y2) - 1 > 0.10
+           AND least(n_y1, n_y2, n_y3) >= 200, false) AS growing_above_10pct
 FROM w;
 
 CREATE OR REFRESH MATERIALIZED VIEW gold_next_campaign_features
-COMMENT 'Next campaign (November 2026): one row per customer x offer the customer qualifies for today, with the same point-in-time features as gold_features. Includes protected attributes for fairness monitoring only; the model reads v_next_campaign_features.'
+COMMENT 'Next campaign (drive 13, November 2026): one row per customer x offer the customer qualifies for today, for customers who have not accepted a card, with the same point-in-time features as gold_features. Includes protected attributes for fairness monitoring only; the model reads v_next_campaign_features.'
 AS
-WITH c AS (SELECT * FROM silver_customers),
+WITH c AS (SELECT * FROM silver_customers WHERE customer_id NOT IN (SELECT customer_id FROM silver_solicitations WHERE accepted)),
+hist AS (SELECT customer_id, card_product, count(*) AS n FROM silver_solicitations GROUP BY ALL),
+hist_total AS (SELECT customer_id, count(*) AS n FROM silver_solicitations GROUP BY customer_id),
 avg6 AS (
   SELECT customer_id, avg(total_balance) AS avg6_total_balance FROM silver_balances_monthly
   WHERE month >= DATE'2026-05-01' AND month < DATE'2026-11-01' GROUP BY customer_id
@@ -90,7 +91,9 @@ acc AS (
 offers AS (SELECT DISTINCT offer_code, card_product FROM silver_campaigns)
 SELECT
   concat(c.customer_id, '-', o.offer_code) AS target_id, c.customer_id, o.offer_code, o.card_product,
-  DATE'2026-11-01' AS sent_month, 25 AS campaign_month,
+  DATE'2026-11-01' AS sent_month, 37 AS campaign_month, 4 AS campaign_year, 13 AS drive,
+  CAST(coalesce(htot.n, 0) AS INT) AS prior_offers,
+  CAST(coalesce(ht.n, 0) AS INT) AS prior_same_tier_offers,
   c.city, c.state, c.zip_code, c.campaign_region, c.market_type, c.low_cost_market, c.urban_suburban, c.mass_affluent,
   c.annual_income, c.credit_score, c.monthly_household_pmt, c.own_rent_home, c.employment_status,
   c.residence_year, 2026 - c.residence_year AS years_at_residence,
@@ -105,6 +108,8 @@ CROSS JOIN offers o
 JOIN silver_card_rules r ON r.card_product = o.card_product
 LEFT JOIN avg6 a ON a.customer_id = c.customer_id
 LEFT JOIN acc ON acc.customer_id = c.customer_id
+LEFT JOIN hist ht ON ht.customer_id = c.customer_id AND ht.card_product = o.card_product
+LEFT JOIN hist_total htot ON htot.customer_id = c.customer_id
 LEFT JOIN silver_macro_monthly m ON m.metro_area = c.metro_area AND m.month = DATE'2026-10-01'
 LEFT JOIN silver_macro_monthly h ON h.metro_area = c.metro_area AND h.month = DATE'2026-08-01'
 WHERE c.credit_score >= r.min_credit_score AND c.annual_income >= r.min_income AND coalesce(a.avg6_total_balance, 0) >= r.min_avg6_deposit;

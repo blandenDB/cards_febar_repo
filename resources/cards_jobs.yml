@@ -105,7 +105,7 @@ resources:
             python_file: ../src/serve/refresh_synced_tables.py
             parameters:
               - --tables
-              - ${var.catalog}.${var.schema}.pg_target_list,${var.catalog}.${var.schema}.pg_campaign_roster,${var.catalog}.${var.schema}.pg_selection_mix,${var.catalog}.${var.schema}.pg_city_summary,${var.catalog}.${var.schema}.pg_cohort_growth
+              - ${var.catalog}.${var.schema}.pg_target_list,${var.catalog}.${var.schema}.pg_campaign_roster,${var.catalog}.${var.schema}.pg_selection_mix,${var.catalog}.${var.schema}.pg_city_summary,${var.catalog}.${var.schema}.pg_cohort_growth_yearly
         - task_key: postgres_setup
           depends_on:
             - task_key: refresh_synced_tables

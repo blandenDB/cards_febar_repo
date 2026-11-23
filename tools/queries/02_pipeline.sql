@@ -44,12 +44,13 @@ e AS (SELECT origin.flow_name flow, explode(from_json(details:flow_progress:data
       FROM c360_bank.cards.cards_pipeline_event_log WHERE event_type = 'flow_progress' AND origin.update_id = (SELECT update_id FROM u) AND details:flow_progress:data_quality IS NOT NULL)
 SELECT x.dataset, x.name expectation, sum(x.passed_records) passed, sum(x.failed_records) failed FROM e GROUP BY ALL ORDER BY 1, 2;
 -- title: Reconciliation with generator ground truth (seed volume; never read by the pipeline)
-WITH t AS (SELECT * FROM read_files('/Volumes/c360_bank/cards/seed/ground_truth/customer_truth.csv', format => 'csv', header => true))
+WITH t AS (SELECT * FROM read_files('/Volumes/c360_bank/cards/seed/ground_truth/customer_truth.csv', format => 'csv', header => true)),
+st AS (SELECT * FROM read_files('/Volumes/c360_bank/cards/seed/ground_truth/solicitation_truth.csv', format => 'csv', header => true))
 SELECT
   (SELECT count(*) FROM t WHERE xref_unmapped = 'True') planted_unmapped_xref,
   (SELECT count(*) FROM c360_bank.cards.silver_solicitations_quarantine WHERE quarantine_reason = 'crm_key_not_in_xref') quarantined_unmapped_xref,
   (SELECT count(*) FROM t WHERE bad_credit_score = 'True') planted_bad_credit_scores,
   (SELECT count(*) FROM c360_bank.cards.silver_customers_quarantine) quarantined_customers,
-  (SELECT count(*) FROM c360_bank.cards.silver_solicitations s JOIN t ON t.customer_id = s.customer_id WHERE s.qualified = (t.qualified = 'True')) qualified_flag_agrees,
+  (SELECT count(*) FROM c360_bank.cards.silver_solicitations s JOIN st ON st.solicitation_id = s.solicitation_id WHERE s.qualified = (st.qualified = 'True')) qualified_flag_agrees,
   (SELECT count(*) FROM c360_bank.cards.silver_solicitations) solicitations_compared,
-  (SELECT count(*) FROM c360_bank.cards.silver_solicitations s JOIN t ON t.customer_id = s.customer_id WHERE s.accepted = (t.accepted = 'True')) accepted_flag_agrees;
+  (SELECT count(*) FROM c360_bank.cards.silver_solicitations s JOIN st ON st.solicitation_id = s.solicitation_id WHERE s.accepted = (st.accepted = 'True')) accepted_flag_agrees;

@@ -29,7 +29,7 @@ OFFERS = ["SIL_BT6", "GLD_GROC5", "PLT_BT12", "PLT_TE5", "CB_ALL3"]
 TIERS = ["Silver", "Gold", "Platinum", "Cashback"]
 NUM = ["annual_income", "credit_score", "monthly_household_pmt", "residence_year", "years_at_residence", "tenure_years",
        "n_accounts", "has_savings", "has_money_market", "avg6_total_balance", "mass_affluent", "urban_suburban",
-       "low_cost_market"]  # month of year removed before run 2 (EVAL_PROTOCOL.md change note)
+       "low_cost_market", "prior_offers", "prior_same_tier_offers"]  # month of year removed before run 2; offer history added before run 6
 MACRO = ["food_at_home_3m_change", "gasoline_3m_change", "cpi_all_items_yoy", "used_vehicles_yoy", "new_vehicles_yoy",
          "gasoline_usd_per_gallon", "house_price_yoy"]
 CAT = ["city", "market_type", "own_rent_home", "employment_status", "preferred_channel", "campaign_region"]
@@ -39,7 +39,7 @@ REASON_GROUPS = {
     "monthly_household_pmt": ["monthly_household_pmt"], "cost_of_living": ["food_at_home_3m_change", "gasoline_3m_change"],
     "house_prices": ["house_price_yoy"], "city": ["city", "campaign_region", "market_type"], "mass_affluent": ["mass_affluent"],
     "accounts": ["n_accounts", "has_savings", "has_money_market"], "home": ["own_rent_home", "years_at_residence", "residence_year"],
-    "employment": ["employment_status"], "tenure": ["tenure_years"],
+    "employment": ["employment_status"], "tenure": ["tenure_years"], "offer_history": ["prior_offers", "prior_same_tier_offers"],
 }
 
 
@@ -108,6 +108,7 @@ def fact(group, r):
         "home": f"{'owns' if r.own_rent_home == 'own' else 'rents'} the home, {int(r.years_at_residence)} year(s) at the address",
         "employment": f"employment status {r.employment_status.replace('_', ' ')}",
         "tenure": f"customer for {r.tenure_years:.0f} year(s)",
+        "offer_history": f"{int(r.prior_offers)} earlier card offer(s), {int(r.prior_same_tier_offers)} of them for this card",
     }[group]
 
 
@@ -121,8 +122,8 @@ def main(a):
     df["accepted"] = df["accepted"].astype(int)
     h = pd.util.hash_pandas_object(df["customer_id"], index=False).values % 10
     df["is_train_customer"] = h < 8
-    train = df[df.is_train_customer & (df.campaign_month <= 18)]
-    test = df[~df.is_train_customer & (df.campaign_month >= 19)].copy()
+    train = df[df.is_train_customer & (df.campaign_month <= 24)]   # Y1 and Y2 (run 6 protocol)
+    test = df[~df.is_train_customer & (df.campaign_month >= 25)].copy()  # Y3
     Xtr, cats = prep(train)
     Xte, _ = prep(test, cats)
     full_feats, base_feats = NUM + MACRO + CAT, NUM + CAT
@@ -135,7 +136,7 @@ def main(a):
     auc = {}
     with mlflow.start_run(run_name="eval_protocol") as run:
         mlflow.log_params({"train_rows": len(train), "test_rows": len(test), "features": ",".join(full_feats),
-                           "split": "hash(customer_id)%10<8 train; train months 1-18; test months 19-24"})
+                           "split": "hash(customer_id)%10<8 train; train months 1-24 (Y1, Y2); test months 25-36 (Y3)"})
         for o in OFFERS:
             tr, te = train.offer_code == o, test.offer_code == o
             for name, feats in (("model", full_feats), ("model_no_macro", base_feats)):

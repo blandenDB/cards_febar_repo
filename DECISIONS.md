@@ -153,7 +153,7 @@
 - **Alternative:** a file arrival trigger with manual fallback.
 - **Why:** [REWRITE IN YOUR WORDS] The file arrival trigger never fired in this workspace in the previous build.
 
-### Campaign window
-- **Decision:** the latest 24 complete months covered by the public price data (for example December 2024 to November 2026); year 1 and year 2 follow that window.
-- **Alternative:** calendar years 2024 and 2025.
+### Campaign window and structure
+- **Decision:** 36 months, November 2023 to October 2026, in three campaign years and 12 quarterly drives (extended on 2026-11-23 from the first 24-month window, November 2024 to October 2026). Customers can receive several offers, at most one per drive, and none after accepting a card. Results are claimed by campaign year and reported by drive.
+- **Alternative:** the 24-month window with one offer per customer; calendar years 2024 and 2025; claims by drive.
 - **Why:** [REWRITE IN YOUR WORDS]

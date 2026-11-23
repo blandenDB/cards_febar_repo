@@ -48,13 +48,3 @@ resources:
       new_pipeline_spec:
         storage_catalog: ${var.catalog}
         storage_schema: ${resources.schemas.cards.name}
-    pg_cohort_growth:
-      synced_table_id: ${var.catalog}.${resources.schemas.cards.name}.pg_cohort_growth
-      source_table_full_name: ${var.catalog}.${resources.schemas.cards.name}.serving_cohort_growth
-      branch: projects/cards-lakebase/branches/production
-      postgres_database: cards
-      primary_key_columns: [cohort_id]
-      scheduling_policy: SNAPSHOT
-      new_pipeline_spec:
-        storage_catalog: ${var.catalog}
-        storage_schema: ${resources.schemas.cards.name}

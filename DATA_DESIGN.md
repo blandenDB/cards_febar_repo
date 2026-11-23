@@ -16,6 +16,7 @@ How the synthetic Arkterus Bank dataset is built. All customers are synthetic; t
 | High payers | 300 | Payment $7,000 to $15,000 a month; income $250,000 to $600,000; credit score 720 to 850; mostly Millennial and Gen X homeowners; moved in 2021 to 2025; ZIPs 27609, 28211, 28207, 28405, 28411, 29401, 29407 |
 
   Greensboro payment medians by move-in year (drawn within plus or minus 20%): 2021 $1,250, 2022 $1,588, 2023 $1,996, 2024 $2,035, 2025 $2,185. Residency duration = 2025 minus move-in year.
+- **Joining dates:** added customers joined between 2008 and April 2023, before the campaign window. Customers from the source table who joined later receive offers only in drives that start after they joined, and have balances only from the month each account opened.
 - **Adjusted customers:** in Winston-Salem, 45% of homeowners who moved in 0 to 5 years ago, aged 30 to 50, earning $50,000 to $125,000 with credit scores at 700 or below (about 226) get scores of 701 to 760 and payments of $1,000 to $1,500 by move-in year.
 - **Total:** 182,135 customers. Column `record_origin` (`source`, `added_synthetic`, `adjusted`) and `origin_group` mark every row.
 
@@ -41,6 +42,11 @@ How the synthetic Arkterus Bank dataset is built. All customers are synthetic; t
 
 ## 4. Campaigns
 
+- **Window:** 36 months, November 2023 to October 2026: campaign year 1 (Nov 2023 to Oct 2024), year 2 (Nov 2024 to Oct 2025), year 3 (Nov 2025 to Oct 2026).
+- **Quarterly drives:** 12 drives of 3 months (Nov to Jan, Feb to Apr, May to Jul, Aug to Oct). A customer receives at most one offer per drive.
+- **Multiple offers:** 1 to 4 offers per customer (1 + Binomial(3, 1/3), mean 2), in drives after they joined; none after accepting a card (they then hold a bank card). A repeat offer of a tier the customer declined converts at 70% of the normal rate (not applied to the featured segment rules below).
+
+
 | Card | Offer |
 |---|---|
 | Silver | 0% balance transfer for 6 months |
@@ -48,23 +54,24 @@ How the synthetic Arkterus Bank dataset is built. All customers are synthetic; t
 | Platinum | 0% balance transfer for 12 months; separate 5% cashback on travel and entertainment |
 | Cashback | 3% cashback on all purchases for 6 months |
 
-Columns generated per solicitation: date sent, card, offer, accepted or declined. Solicitations span the last 24 months; the training set is 80% of customers.
+Columns generated per solicitation: date sent, card, offer, accepted or declined. The training set is 80% of customers.
 
 ## 5. Acceptance patterns
 
 Overall acceptance is about 6%; segments not listed are set so the total lands there.
 
-| Segment | Offer | Year 1 | Year 2 | Notes |
+| Segment | Offer | Years 1 and 2 | Year 3 | Notes |
 |---|---|---|---|---|
-| Millennial and Gen X, Platinum-qualified, payment above $1,400, in Cary, Raleigh, Charlotte, Greenville, Durham, Wilmington, Charleston | Platinum 0% balance transfer | 18% to 24% (March to September), 15% to 17% other months | 15% to 24% | |
-| Same segment | Platinum travel and entertainment | 1% to 3% | under 1% | |
-| Homeowners who moved in 0 to 5 years ago (residency 0 to 5 years), aged 30 to 50, income $50,000 to $125,000, credit score 700+, payment above $1,000, in Apex, Holly Springs, Greensboro, Winston-Salem | Gold groceries | 14% to 16% | 17% to 19% | Rising April to September and again November to early December |
+| Millennial and Gen X, Platinum-qualified, payment above $1,400, in Cary, Raleigh, Charlotte, Greenville, Durham, Wilmington, Charleston | Platinum 0% balance transfer | Y1 12% to 15%; Y2 18% to 24% (March to September), 15% to 17% other months | Y3 15% to 24% | |
+| Same segment | Platinum travel and entertainment | Y1 2% to 3%; Y2 1% to 3% | Y3 under 1% | |
+| Homeowners who moved in 0 to 5 years ago (residency 0 to 5 years), aged 30 to 50, income $50,000 to $125,000, credit score 700+, payment above $1,000, in Apex, Holly Springs, Greensboro, Winston-Salem | Gold groceries | Y1 11% to 13%; Y2 14% to 16% | Y3 17% to 19% | Rising April to September and again November to early December |
 | Renters aged 28 to 35, credit score 680 to 740, in Charleston, Wilmington, Myrtle Beach | Silver balance transfer | 18% to 22% | 18% to 22% | |
 | Over 58, 2+ accounts, credit score above 700 | Any | 1% to 1.5% | 1% to 1.5% | |
 | Other Boomers | Any | 4% to 6% | 4% to 6% | High end in Raleigh and Charlotte |
 | Silent | Any | 2% to 4% | 2% to 4% | |
 
 - Millennials and Gen X convert above older cohorts everywhere, with a further 30% to 50% relative uplift in cities where household payments grew most from 2021 to 2025. Older cohorts stay flat.
+- **Gasoline rule (Cashback):** non mass affluent Millennials and Gen X (homeowners and renters) in suburban, exurban, suburban-style metro and fast-growing mid-size markets, qualified for Cashback and offered it, accept on a sliding scale with the previous month's Lower Atlantic gasoline price: at or below $3.00 the normal rate for their group; $3.00 to $3.25 from 11% rising to 23%; above $3.25 23% to 26%.
 - Cost of living: for urban and suburban mass affluent customers, monthly acceptance of balance transfer and grocery cashback offers rises with the trailing 3-month change in metro food-at-home and gasoline prices and with housing payment growth; travel and entertainment acceptance falls as those prices rise. The Cashback 3% offer gets a milder uptick than Gold groceries.
 
 - No planted segment is defined by marital status (fair lending review). Recent home buyers stand in for the rising cost of buying a home: the median payment for homeowners in the Gold cities rises from $459 (moved in 2020) to $1,113 (2025).

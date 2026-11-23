@@ -16,8 +16,9 @@ import numpy as np
 import pandas as pd
 
 AS_OF = pd.Timestamp("2026-11-01")          # extract date
-WINDOW = pd.period_range("2024-11", "2026-10", freq="M")   # 24 campaign months
-BAL_MONTHS = pd.period_range("2024-05", "2026-10", freq="M")  # 6 months before the window onward
+WINDOW = pd.period_range("2023-11", "2026-10", freq="M")   # 36 campaign months = 12 quarterly drives (run 6)
+BAL_MONTHS = pd.period_range("2023-05", "2026-10", freq="M")  # 6 months before the window onward
+N_DRIVES = 12  # drive d covers window months 3d..3d+2 (Nov-Jan, Feb-Apr, May-Jul, Aug-Oct)
 
 TIERS = {  # min score, min income, min 6-month average deposit
     "Silver": (650, 40_000, 1_000),
@@ -99,7 +100,7 @@ def added(rng, n, group, city, state, zips, age, income, score, marital, own, pm
         "source_system": "ecif", "is_residency_imputed": False,
     })
     df["residency_duration_yrs"] = 2025 - df["residence_year"]
-    since = rng.integers(pd.Timestamp("2008-01-01").value // 86_400_000_000_000, pd.Timestamp("2024-04-30").value // 86_400_000_000_000, n)
+    since = rng.integers(pd.Timestamp("2008-01-01").value // 86_400_000_000_000, pd.Timestamp("2023-04-30").value // 86_400_000_000_000, n)
     df["customer_since"] = pd.to_datetime(since, unit="D").date
     df["record_origin"], df["origin_group"] = "added_synthetic", group
     return df
@@ -117,7 +118,9 @@ def load_prices(seed_dir):
     macro_z = {pd.Period(m, "M"): v for m, v in z.items()}
     g = hpi.pivot_table(index="month", columns="area", values="value").sort_index()
     growth = g.loc["2025-10-01"] / g.loc["2021-01-01"] - 1
-    return macro_z, growth
+    e = pd.read_csv(seed_dir / "public" / "eia_gasoline_lower_atlantic.csv", parse_dates=["month"])
+    gas = {pd.Period(m, "M"): v for m, v in zip(e.month, e.value)}
+    return macro_z, growth, gas
 
 
 def main(a):
@@ -195,7 +198,7 @@ def main(a):
     for prod, flag in (("checking", np.ones(len(cust), bool)), ("savings", cust.has_savings.values), ("money_market", cust.has_mm.values)):
         c = cust[flag]
         opened = c.customer_since + pd.to_timedelta(rng.integers(0, 900, len(c)) * (prod != "checking"), unit="D")
-        opened = opened.where(opened < pd.Timestamp("2024-04-30"), pd.Timestamp("2024-04-30"))
+        opened = opened.where(opened < pd.Timestamp("2026-10-01"), pd.Timestamp("2026-10-01"))  # never before the customer joined
         acc.append(pd.DataFrame({"account_id": [f"{prod[:2].upper()}-{i}" for i in new_ids(rng, len(c))], "customer_id": c.customer_id.values,
                                  "product": prod, "open_date": opened.dt.date.values, "status": "open"}))
     accounts = pd.concat(acc, ignore_index=True)
@@ -217,112 +220,160 @@ def main(a):
     floor = cust.origin_group.map({"platinum_bt": 5500, "high_payer": 20000, "gold_suburb": 2700, "greensboro_homeowner_gold_fit": 2700, "gold_segment_boost": 2700}).fillna(0).values
     scale = np.where((chk0 + sav0 + mm0) < floor, floor / np.maximum(chk0 + sav0 + mm0, 1) * rng.uniform(1.05, 1.6, len(cust)), 1.0)
     chk0, sav0, mm0 = chk0 * scale, sav0 * scale, mm0 * scale
-    bal_rows, avg6 = [], {}
-    tot_hist = np.zeros((len(BAL_MONTHS), len(cust)))
+    # Balances exist only from the month each account opened (fix before run 6: no balances before the customer joined)
+    first = pd.Period(BAL_MONTHS[0], "M")
+    def open_idx(dates):
+        return np.array([(pd.Period(d, "M") - first).n for d in dates])
+    opn = accounts.pivot_table(index="customer_id", columns="product", values="open_date", aggfunc="min").reindex(cust.customer_id)
+    chk_i = open_idx(pd.to_datetime(opn["checking"]).values)
+    sav_i = open_idx(pd.to_datetime(opn["savings"].fillna(pd.Timestamp("2099-01-01"))).values) if "savings" in opn else np.full(len(cust), 10**6)
+    mm_i = open_idx(pd.to_datetime(opn["money_market"].fillna(pd.Timestamp("2099-01-01"))).values) if "money_market" in opn else np.full(len(cust), 10**6)
+    bal_rows = []
+    tot_hist = np.full((len(BAL_MONTHS), len(cust)), np.nan)
     for i, p in enumerate(BAL_MONTHS):
         season = 1 + 0.08 * np.sin(2 * np.pi * (p.month - 3) / 12)
+        live = chk_i <= i
         chk = np.maximum(chk0 * season * rng.normal(1, 0.12, len(cust)), 5)
-        sav = sav0 * (1 + 0.003 * i) * rng.normal(1, 0.03, len(cust))
-        mm = mm0 * (1 + 0.004 * i) * rng.normal(1, 0.02, len(cust))
-        tot_hist[i] = chk + sav + mm
+        sav = np.where(sav_i <= i, sav0 * (1 + 0.003 * i) * rng.normal(1, 0.03, len(cust)), 0.0)
+        mm = np.where(mm_i <= i, mm0 * (1 + 0.004 * i) * rng.normal(1, 0.02, len(cust)), 0.0)
+        tot_hist[i] = np.where(live, chk + sav + mm, np.nan)
+        dep = monthly_in * rng.normal(1, 0.05, len(cust))
         bal_rows.append(pd.DataFrame({"customer_id": cust.customer_id, "month_end": p.end_time.date(),
                                       "checking_balance": chk.round(2), "savings_balance": np.round(sav, 2), "money_market_balance": np.round(mm, 2),
-                                      "monthly_deposits": np.round(monthly_in * rng.normal(1, 0.05, len(cust)), 2), "primary_deposit_type": dep_type}))
+                                      "monthly_deposits": np.round(dep, 2), "primary_deposit_type": dep_type})[live])
 
-    # Solicitations: one per customer (DATA_DESIGN 4 and 5)
-    macro_z, hpi_growth = load_prices(seed_dir)
+    # Solicitations: 12 quarterly drives over 36 months, 1 to 4 offers per customer (DATA_DESIGN 4 and 5)
+    macro_z, hpi_growth, gas = load_prices(seed_dir)
     n = len(cust)
-    mi = rng.integers(0, 24, n)
-    month = [WINDOW[i] for i in mi]
-    sent = pd.to_datetime([p.start_time + pd.Timedelta(days=int(d)) for p, d in zip(month, rng.integers(0, 28, n))])
-    # 6-month average total balance before the sent month: BAL_MONTHS index of window month i is i + 6
-    a6 = np.array([tot_hist[i: i + 6, j].mean() for j, i in enumerate(mi)])
-    age_at = ((sent - cust.date_of_birth).dt.days // 365).values
     sc, ic, pm, city = cust.credit_score.values, inc.values, cust.monthly_household_pmt.values, cust.city_clean.values
-    qual = {t: (sc >= s) & (sc <= 850) & (ic >= i_) & (a6 >= d) for t, (s, i_, d) in TIERS.items()}
     gen = cust.generation.values
     mg = np.isin(gen, ["millennial", "gen_x"])
-    seg_plat = mg & np.isin(city, PLAT_BT_CITIES) & qual["Platinum"] & (pm > 1400)
-    seg_gold = ((cust.residency_duration_yrs.values <= 5) & (cust.own_rent_home.values == "own") & (age_at >= 30) & (age_at <= 50)
-                & (ic >= 50_000) & (ic <= 125_000) & (sc >= 700) & (pm > 1000) & np.isin(city, GOLD_CITIES))
-    seg_silv = (cust.own_rent_home.values == "rent") & (age_at >= 28) & (age_at <= 35) & (sc >= 680) & (sc <= 740) & np.isin(city, SILVER_CITIES)
-    offer = np.empty(n, object)
-    u = rng.random(n)
-    for j in range(n):
-        q = [t for t in TIERS if qual[t][j]]
-        if seg_plat[j] and u[j] < 0.9:
-            offer[j] = "PLT_BT12" if u[j] < 0.6 else "PLT_TE5"
-        elif seg_gold[j] and u[j] < 0.75:
-            offer[j] = "GLD_GROC5"
-        elif seg_silv[j] and u[j] < 0.75:
-            offer[j] = "SIL_BT6"
-        else:
-            best = max(q, key=RANK.get) if q else None
-            tier = rng.choice(list(TIERS)) if (not q or rng.random() < 0.12) else (best if rng.random() < 0.5 else rng.choice(q))
-            offer[j] = {"Silver": "SIL_BT6", "Gold": "GLD_GROC5", "Cashback": "CB_ALL3"}.get(tier) or rng.choice(["PLT_BT12", "PLT_TE5"])
-    card = np.array([OFFERS[o][0] for o in offer])
-    qualified = np.array([qual[c][j] for j, c in enumerate(card)])
-
-    z = np.array([macro_z[p] for p in month])
-    year2 = mi >= 12
-    cal = np.array([p.month for p in month])
     mass_aff = np.where(np.isin(city, list(LOW_COST)), (ic >= 50_000) & (ic <= 150_000), (ic >= 75_000) & (ic <= 250_000))
-    urban_sub = np.isin(np.array([MARKET[c] for c in city]), ["urban_core", "suburban", "suburban_style_metro"])
+    mkt = np.array([MARKET[c] for c in city])
+    urban_sub = np.isin(mkt, ["urban_core", "suburban", "suburban_style_metro"])
+    gas_mkt = np.isin(mkt, ["suburban", "exurban", "suburban_style_metro", "fast_growing_mid_size"])
     growth = np.array([hpi_growth[METRO[c]] for c in city])
     high_growth = growth >= np.median(list(hpi_growth.values))
-
-    p = np.select([gen == "gen_z", gen == "millennial", gen == "gen_x"], [0.08, 0.11, 0.10], 0.0)
-    named = np.zeros(n, bool)
-    boomer = gen == "boomer"
-    p = np.where(boomer, np.where(np.isin(city, ["Raleigh", "Charlotte"]), rng.uniform(0.055, 0.06, n), rng.uniform(0.04, 0.05, n)), p)
-    p = np.where(gen == "silent", rng.uniform(0.02, 0.04, n), p)
-    older = (age_at > 58) & (cust.n_accounts.values >= 2) & (sc > 700)
-    p = np.where(older, rng.uniform(0.01, 0.015, n), p)
-    fixed = boomer | (gen == "silent") | older
-    p = np.where(mg & high_growth, p * rng.uniform(1.3, 1.5, n), p)
-    col = urban_sub & mass_aff & ~fixed
-    p = np.where(col & np.isin(offer, ["SIL_BT6", "PLT_BT12", "GLD_GROC5"]), p * np.exp(0.30 * z), p)
-    p = np.where(col & (offer == "CB_ALL3"), p * np.exp(0.15 * z), p)
-    p = np.where(col & (offer == "PLT_TE5"), p * np.exp(-0.30 * z), p)
-    macro_pos = np.clip(0.5 + 0.3 * z, 0, 1)
+    # Plan: each customer is eligible for drives that start after they joined; 1 + Binomial(3, 1/3) offers (mean 2), at most one per drive
+    join_idx = np.array([(pd.Period(d, "M") - pd.Period(WINDOW[0], "M")).n for d in cust.customer_since])
+    first_drive = np.clip(np.floor_divide(join_idx, 3) + 1, 0, None)
+    n_elig = np.clip(N_DRIVES - first_drive, 0, None)
+    k = np.minimum(1 + rng.binomial(3, 1 / 3, n), n_elig)
+    plan = [np.sort(rng.choice(np.arange(fd, N_DRIVES), kk, replace=False)) if kk else np.array([], int) for fd, kk in zip(first_drive, k)]
 
     def in_range(lo, hi, pos):
         return lo + (hi - lo) * np.clip(pos, 0, 1)
-    sp = seg_plat & qualified
-    pbt = np.where(year2, in_range(0.15, 0.24, macro_pos), np.where((cal >= 3) & (cal <= 9), in_range(0.18, 0.24, macro_pos), in_range(0.15, 0.17, macro_pos)))
-    p = np.where(sp & (offer == "PLT_BT12"), pbt, p)
-    p = np.where(sp & (offer == "PLT_TE5"), np.where(year2, in_range(0.003, 0.009, macro_pos), in_range(0.01, 0.03, 1 - macro_pos)), p)
-    season = np.select([(cal >= 4) & (cal <= 9), cal == 11, cal == 12], [0.2 + (cal - 4) / 5 * 0.7, 0.8, 1.0], 0.3)
-    gpos = 0.6 * season + 0.4 * macro_pos
-    sg = seg_gold & qualified & (offer == "GLD_GROC5")
-    p = np.where(sg, np.where(year2, in_range(0.17, 0.19, gpos), in_range(0.14, 0.16, gpos)), p)
-    ss = seg_silv & qualified & (offer == "SIL_BT6")
-    p = np.where(ss, rng.uniform(0.18, 0.22, n), p)
-    named = sp & np.isin(offer, ["PLT_BT12", "PLT_TE5"]) | sg | ss
-    # Calibrate the unnamed segments so overall acceptance (all solicitations) lands near 6%
-    free = ~named & ~fixed
-    target = 0.06 * n
-    f = (target - p[~free].sum()) / p[free].sum()
-    p = np.where(free, np.minimum(p * f, 0.45), p)
-    accepted = rng.random(n) < p
-    summary["calibration_factor"] = round(float(f), 3)
-    summary["acceptance_rate_overall"] = round(float(accepted.mean()), 4)
 
-    sol = pd.DataFrame({
-        "solicitation_id": [f"S{j:07d}" for j in range(1, n + 1)],
-        "customer_id": cust.customer_id, "offer_code": offer, "card_product": card,
-        "campaign_code": [OFFERS[o][2] for o in offer], "sent_date": sent.date,
-        "response": np.where(accepted, "ACCEPTED", "DECLINED"),
-    })
-    sol["response_date"] = (sent + pd.to_timedelta(np.where(accepted, rng.integers(3, 45, n), 30), unit="D")).date
-    sol["channel"] = rng.choice(["mail", "email", "mobile"], n, p=[0.5, 0.3, 0.2])
+    done = np.zeros(n, bool)
+    declined_tiers = [set() for _ in range(n)]
+    rows, sid = [], 0
+    for r in range(4):
+        idx = np.array([j for j in range(n) if len(plan[j]) > r and not done[j]])
+        if not len(idx):
+            break
+        drive = np.array([plan[j][r] for j in idx])
+        mi = drive * 3 + rng.integers(0, 3, len(idx))
+        month = [WINDOW[m] for m in mi]
+        sent = pd.to_datetime([p_.start_time + pd.Timedelta(days=int(d)) for p_, d in zip(month, rng.integers(0, 28, len(idx)))])
+        sent = pd.Series(sent).where(sent > cust.customer_since.values[idx], cust.customer_since.values[idx] + pd.Timedelta(days=1)).values
+        sent = pd.to_datetime(sent)
+        a6 = np.array([np.nan_to_num(np.nanmean(tot_hist[m: m + 6, j]) if np.isfinite(tot_hist[m: m + 6, j]).any() else 0.0) for j, m in zip(idx, mi)])
+        age_at = np.asarray((sent - pd.to_datetime(cust.date_of_birth.values[idx])).days) // 365
+        S, I, P, C, G, MG = sc[idx], ic[idx], pm[idx], city[idx], gen[idx], mg[idx]
+        qual = {t: (S >= s_) & (S <= 850) & (I >= i_) & (a6 >= d_) for t, (s_, i_, d_) in TIERS.items()}
+        seg_plat = MG & np.isin(C, PLAT_BT_CITIES) & qual["Platinum"] & (P > 1400)
+        seg_gold = ((cust.residency_duration_yrs.values[idx] <= 5) & (cust.own_rent_home.values[idx] == "own") & (age_at >= 30) & (age_at <= 50)
+                    & (I >= 50_000) & (I <= 125_000) & (S >= 700) & (P > 1000) & np.isin(C, GOLD_CITIES))
+        seg_silv = (cust.own_rent_home.values[idx] == "rent") & (age_at >= 28) & (age_at <= 35) & (S >= 680) & (S <= 740) & np.isin(C, SILVER_CITIES)
+        seg_gas = MG & ~mass_aff[idx] & gas_mkt[idx]
+        offer = np.empty(len(idx), object)
+        u = rng.random(len(idx))
+        for t_, j in enumerate(idx):
+            q = [t for t in TIERS if qual[t][t_]]
+            if seg_plat[t_] and u[t_] < 0.9:
+                offer[t_] = "PLT_BT12" if u[t_] < 0.6 else "PLT_TE5"
+            elif seg_gold[t_] and u[t_] < 0.75:
+                offer[t_] = "GLD_GROC5"
+            elif seg_silv[t_] and u[t_] < 0.75:
+                offer[t_] = "SIL_BT6"
+            elif seg_gas[t_] and qual["Cashback"][t_] and u[t_] < 0.6:
+                offer[t_] = "CB_ALL3"
+            else:
+                best = max(q, key=RANK.get) if q else None
+                tier = rng.choice(list(TIERS)) if (not q or rng.random() < 0.12) else (best if rng.random() < 0.5 else rng.choice(q))
+                offer[t_] = {"Silver": "SIL_BT6", "Gold": "GLD_GROC5", "Cashback": "CB_ALL3"}.get(tier) or rng.choice(["PLT_BT12", "PLT_TE5"])
+        card = np.array([OFFERS[o][0] for o in offer])
+        qualified = np.array([qual[c_][t_] for t_, c_ in enumerate(card)])
+        z = np.array([macro_z[p_] for p_ in month])
+        yi = mi // 12
+        cal = np.array([p_.month for p_ in month])
+        g_prev = np.array([gas[p_ - 1] for p_ in month])
+        boomer = G == "boomer"
+        pr = np.select([G == "gen_z", G == "millennial", G == "gen_x"], [0.08, 0.11, 0.10], 0.0)
+        pr = np.where(boomer, np.where(np.isin(C, ["Raleigh", "Charlotte"]), rng.uniform(0.055, 0.06, len(idx)), rng.uniform(0.04, 0.05, len(idx))), pr)
+        pr = np.where(G == "silent", rng.uniform(0.02, 0.04, len(idx)), pr)
+        older = (age_at > 58) & (cust.n_accounts.values[idx] >= 2) & (S > 700)
+        pr = np.where(older, rng.uniform(0.01, 0.015, len(idx)), pr)
+        fixed = boomer | (G == "silent") | older
+        pr = np.where(MG & high_growth[idx], pr * rng.uniform(1.3, 1.5, len(idx)), pr)
+        col = urban_sub[idx] & mass_aff[idx] & ~fixed
+        pr = np.where(col & np.isin(offer, ["SIL_BT6", "PLT_BT12", "GLD_GROC5"]), pr * np.exp(0.30 * z), pr)
+        pr = np.where(col & (offer == "CB_ALL3"), pr * np.exp(0.15 * z), pr)
+        pr = np.where(col & (offer == "PLT_TE5"), pr * np.exp(-0.30 * z), pr)
+        macro_pos = np.clip(0.5 + 0.3 * z, 0, 1)
+        sp = seg_plat & qualified
+        pbt = np.select([yi == 0, yi == 1], [in_range(0.12, 0.15, macro_pos),
+                         np.where((cal >= 3) & (cal <= 9), in_range(0.18, 0.24, macro_pos), in_range(0.15, 0.17, macro_pos))], in_range(0.15, 0.24, macro_pos))
+        pr = np.where(sp & (offer == "PLT_BT12"), pbt, pr)
+        pte = np.select([yi == 0, yi == 1], [in_range(0.02, 0.03, 1 - macro_pos), in_range(0.01, 0.03, 1 - macro_pos)], in_range(0.003, 0.009, macro_pos))
+        pr = np.where(sp & (offer == "PLT_TE5"), pte, pr)
+        season = np.select([(cal >= 4) & (cal <= 9), cal == 11, cal == 12], [0.2 + (cal - 4) / 5 * 0.7, 0.8, 1.0], 0.3)
+        gpos = 0.6 * season + 0.4 * macro_pos
+        sg = seg_gold & qualified & (offer == "GLD_GROC5")
+        pr = np.where(sg, np.select([yi == 0, yi == 1], [in_range(0.11, 0.13, gpos), in_range(0.14, 0.16, gpos)], in_range(0.17, 0.19, gpos)), pr)
+        ss = seg_silv & qualified & (offer == "SIL_BT6")
+        pr = np.where(ss, rng.uniform(0.18, 0.22, len(idx)), pr)
+        # Gasoline rule (run 6): Cashback offer, non mass affluent Millennial and Gen X in suburban, exurban, suburban-style
+        # metro and fast-growing mid-size markets; previous month's gasoline price slides 11% ($3.00) to 23% ($3.25), then 23% to 26%
+        sgas = seg_gas & qualified & (offer == "CB_ALL3") & (g_prev > 3.00)
+        pgas = np.where(g_prev > 3.25, 0.23 + 0.03 * np.clip((g_prev - 3.25) / 1.0, 0, 1), 0.11 + 0.12 * (g_prev - 3.00) / 0.25)
+        pr = np.where(sgas, pgas, pr)
+        named = (sp & np.isin(offer, ["PLT_BT12", "PLT_TE5"])) | sg | ss | sgas
+        repeat = np.array([card[t_] in declined_tiers[j] for t_, j in enumerate(idx)])
+        pr = np.where(repeat & ~named, pr * 0.7, pr)  # a repeat offer of a declined tier converts at 70% (featured segment rules keep their stated ranges)
+        free = ~named & ~fixed
+        f = (0.06 * len(idx) - pr[~free].sum()) / pr[free].sum()
+        pr = np.where(free, np.minimum(pr * max(f, 0.05), 0.45), pr)
+        acc_ = rng.random(len(idx)) < pr
+        for t_, j in enumerate(idx):
+            if acc_[t_]:
+                done[j] = True
+            else:
+                declined_tiers[j].add(card[t_])
+        rows.append(pd.DataFrame({
+            "solicitation_id": [f"S{sid + t_ + 1:07d}" for t_ in range(len(idx))], "customer_id": cust.customer_id.values[idx],
+            "offer_code": offer, "card_product": card, "campaign_code": [OFFERS[o][2] for o in offer], "sent_date": sent.date,
+            "response": np.where(acc_, "ACCEPTED", "DECLINED"),
+            "response_date": (sent + pd.to_timedelta(np.where(acc_, rng.integers(3, 45, len(idx)), 30), unit="D")).date,
+            "channel": rng.choice(["mail", "email", "mobile"], len(idx), p=[0.5, 0.3, 0.2]),
+            "_offer_number": r + 1, "_drive": drive + 1, "_year": yi + 1, "_qualified": qualified, "_p": pr.round(5), "_accepted": acc_,
+            "_seg_platinum_bt": seg_plat, "_seg_gold": seg_gold, "_seg_silver": seg_silv, "_seg_gasoline": sgas, "_repeat_same_tier": repeat,
+            "_calibration": round(float(f), 3), "_avg6": a6.round(2)}))
+        sid += len(idx)
+    sol = pd.concat(rows, ignore_index=True).sort_values("sent_date").reset_index(drop=True)
+    accepted, qualified, card = sol._accepted.values, sol._qualified.values, sol.card_product.values
+    summary["acceptance_rate_overall"] = round(float(accepted.mean()), 4)
+    summary["offers_per_customer"] = sol.groupby("customer_id").size().value_counts().sort_index().to_dict()
 
     # crm cross-reference: about 1% of customers have no xref row (planted)
     cust["crm_customer_key"] = [f"C{v:09d}" for v in rng.choice(10**9, n, replace=False)]
     unmapped = rng.random(n) < 0.01
     xref = cust.loc[~unmapped, ["crm_customer_key", "customer_id"]].rename(columns={"customer_id": "ecif_customer_id"})
     xref["linked_date"] = cust.loc[~unmapped, "customer_since"].dt.date.values
-    sol = sol.merge(cust[["customer_id", "crm_customer_key"]], on="customer_id").drop(columns="customer_id")
+    sol = sol.merge(cust[["customer_id", "crm_customer_key"]], on="customer_id")
+    truth_cols = [c for c in sol.columns if c.startswith("_")]
+    sol_truth = sol[["solicitation_id", "customer_id"] + truth_cols].rename(columns=lambda c: c.lstrip("_"))
+    sol = sol.drop(columns=truth_cols + ["customer_id"])
 
     # Planted bad credit scores in ecif (outside 300-850)
     bad = rng.choice(n, 40, replace=False)
@@ -366,18 +417,17 @@ def main(a):
     gt["xref_unmapped"] = unmapped
     gt["bad_credit_score"] = False
     gt.loc[bad, "bad_credit_score"] = True
-    gt["offer_code"], gt["qualified"], gt["p_accept"], gt["accepted"] = offer, qualified, p.round(5), accepted
-    gt["seg_platinum_bt"], gt["seg_gold"], gt["seg_silver"] = seg_plat, seg_gold, seg_silv
-    gt["avg6_total_balance"] = a6.round(2)
     gt.to_csv(truth_dir / "customer_truth.csv", index=False)
+    sol_truth.to_csv(truth_dir / "solicitation_truth.csv", index=False)
     resend_rows = int((sol._m == resend_month).sum())
     summary.update({
         "accounts": len(accounts), "balance_rows": int(sum(len(b) for b in bal_rows)), "balance_months": len(BAL_MONTHS),
-        "solicitations": n, "solicitation_files": int(sol._m.nunique()), "late_file_held_back": f"crm_solicitations_{late_month}.csv",
+        "solicitations": len(sol), "customers_with_offers": int(sol.crm_customer_key.nunique()), "solicitation_files": int(sol._m.nunique()), "late_file_held_back": f"crm_solicitations_{late_month}.csv",
         "late_file_rows": int((sol._m == late_month).sum()), "resend_file_duplicate_rows": resend_rows,
         "xref_unmapped_customers": int(unmapped.sum()), "bad_credit_scores": 40,
         "qualified_solicitations": int(qualified.sum()), "qualified_acceptance_rate": round(float(accepted[qualified].mean()), 4),
-        "segments": {"platinum_bt": int(seg_plat.sum()), "gold": int(seg_gold.sum()), "silver_coastal": int(seg_silv.sum())},
+        "segment_offers": {k_: int(sol_truth[k_].sum()) for k_ in ["seg_platinum_bt", "seg_gold", "seg_silver", "seg_gasoline", "repeat_same_tier"]},
+        "acceptance_by_year": sol_truth.groupby("year").accepted.mean().round(4).to_dict(),
         "acceptance_by_card_qualified": {c: round(float(accepted[qualified & (card == c)].mean()), 4) for c in TIERS},
     })
     (truth_dir / "generation_summary.json").write_text(json.dumps(summary, indent=2, default=str))

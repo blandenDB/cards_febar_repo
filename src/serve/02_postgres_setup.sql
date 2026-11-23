@@ -26,7 +26,7 @@ CREATE OR REPLACE VIEW app.city_summary WITH (security_barrier = true) AS
 SELECT s.* FROM cards.pg_city_summary s WHERE EXISTS (SELECT 1 FROM app.my_regions);
 
 CREATE OR REPLACE VIEW app.cohort_growth WITH (security_barrier = true) AS
-SELECT g.* FROM cards.pg_cohort_growth g WHERE EXISTS (SELECT 1 FROM app.my_regions);
+SELECT g.* FROM cards.pg_cohort_growth_yearly g WHERE EXISTS (SELECT 1 FROM app.my_regions);
 
 CREATE TABLE IF NOT EXISTS app.target_reviews (
   review_id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),

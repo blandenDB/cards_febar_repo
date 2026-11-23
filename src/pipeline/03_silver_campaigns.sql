@@ -35,7 +35,7 @@ joined AS (
 SELECT *,
   CASE WHEN customer_id IS NULL THEN 'crm_key_not_in_xref'
        WHEN known_offer IS NULL THEN 'unknown_card_or_offer'
-       WHEN sent_date NOT BETWEEN DATE'2024-11-01' AND DATE'2026-10-31' THEN 'sent_date_outside_window'
+       WHEN sent_date NOT BETWEEN DATE'2023-11-01' AND DATE'2026-10-31' THEN 'sent_date_outside_window'
        WHEN valid_customer IS NULL THEN 'customer_quarantined'
   END AS quarantine_reason
 FROM joined;
@@ -46,7 +46,7 @@ AS SELECT solicitation_id, crm_customer_key, offer_code, card_product, sent_date
 FROM solicitations_checked WHERE quarantine_reason IS NOT NULL;
 
 CREATE OR REFRESH MATERIALIZED VIEW silver_solicitations
-COMMENT 'One row per solicitation: deduplicated, mapped to the ecif customer, with tier qualification on the solicitation date'
+COMMENT 'One row per solicitation: deduplicated, mapped to the ecif customer, with tier qualification on the solicitation date, campaign year and quarterly drive, and the customer''s earlier offers'
 AS
 WITH s AS (
   SELECT solicitation_id, customer_id, crm_customer_key, offer_code, card_product, campaign_code, sent_date,
@@ -62,7 +62,11 @@ avg6 AS (  -- 6-month average total deposit balance before the solicitation mont
 )
 SELECT s.*, a.avg6_total_balance, a.avg6_months,
   (c.credit_score >= r.min_credit_score AND c.annual_income >= r.min_income AND coalesce(a.avg6_total_balance, 0) >= r.min_avg6_deposit) AS qualified,
-  months_between(s.sent_month, DATE'2024-11-01') + 1 AS campaign_month
+  CAST(months_between(s.sent_month, DATE'2023-11-01') + 1 AS INT) AS campaign_month,
+  CAST(ceil((months_between(s.sent_month, DATE'2023-11-01') + 1) / 12.0) AS INT) AS campaign_year,
+  CAST(ceil((months_between(s.sent_month, DATE'2023-11-01') + 1) / 3.0) AS INT) AS drive,
+  CAST(row_number() OVER (PARTITION BY s.customer_id ORDER BY s.sent_date, s.solicitation_id) - 1 AS INT) AS prior_offers,
+  CAST(count(*) OVER (PARTITION BY s.customer_id, s.card_product ORDER BY s.sent_date, s.solicitation_id ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS INT) AS prior_same_tier_offers
 FROM s
 JOIN silver_customers c ON c.customer_id = s.customer_id
 JOIN silver_card_rules r ON r.card_product = s.card_product

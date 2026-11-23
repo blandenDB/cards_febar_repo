@@ -54,7 +54,7 @@ The 6-month win: the bank finds the demographic cohorts whose acceptance is cons
 | Source | What it holds | Tables (rows, synthetic) | Refresh |
 |---|---|---|---|
 | ecif (customer system) | Customer demographics, income, credit score, household payment, residence | customer profile (about 180,000), accounts (about 230,000), monthly balances (about 2.7M) [ASSUMPTION on counts] | Daily at 12:01 am |
-| crm (campaign system) | Campaigns, offers, solicitations, responses | campaigns and offers (5), solicitations and responses (about 180,000 over 24 months) | Daily at 12:01 am |
+| crm (campaign system) | Campaigns, offers, solicitations, responses | campaigns and offers (5), solicitations and responses (about 350,000 over 36 months, in 12 quarterly drives) | Daily at 12:01 am |
 | Public macro data | Monthly metro and state prices: gasoline, vehicles, food at home, other staples and discretionary | about 24 months x 8 metros x 6 series | Monthly |
 
 What is messy:
