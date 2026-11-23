@@ -22,7 +22,7 @@ BAL_MONTHS = pd.period_range("2024-05", "2026-10", freq="M")  # 6 months before 
 TIERS = {  # min score, min income, min 6-month average deposit
     "Silver": (650, 40_000, 1_000),
     "Gold": (700, 50_000, 2_500),
-    "Platinum": (750, 125_000, 5_000),
+    "Platinum": (715, 125_000, 5_000),  # lowered from 750 before run 5
     "Cashback": (650, 50_000, 0),
 }
 RANK = {"Silver": 0, "Cashback": 1, "Gold": 2, "Platinum": 3}

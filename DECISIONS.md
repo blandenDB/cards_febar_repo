@@ -22,10 +22,10 @@
   |---|---|---|---|---|---|---|
   | Silver | $0 | (none) | 650 | $40,000 | $1,000 | 18.99% to 25.99% |
   | Gold | $95 | Everyday cashback and points (groceries, non-luxury retail) | 700 | $50,000 | $2,500 | 14.99% to 25.99% |
-  | Platinum | $195 | 4% to 6% cashback on travel, entertainment and luxury retail | 750 | $125,000 | $5,000 | 12.99% to 25.99% |
+  | Platinum | $195 | 4% to 6% cashback on travel, entertainment and luxury retail | 715 | $125,000 | $5,000 | 12.99% to 25.99% |
   | Cashback | $50 | 2% on all purchases | 650 | $50,000 | (none) | 15.99% to 25.99% |
 
-- **Options considered:** Platinum minimum credit score of 720, 740 or 750; Platinum minimum income of $150,000 or $125,000; Gold minimum income of $85,000, $65,000 or $50,000.
+- **Options considered:** Platinum minimum credit score of 715, 720, 740 or 750 (750 first, lowered to 715 on 2026-11-23); Platinum minimum income of $150,000 or $125,000; Gold minimum income of $85,000, $65,000 or $50,000.
 - **Why:** [YOUR WORDS]
 
 ## 2026-11-20: Success metric definition

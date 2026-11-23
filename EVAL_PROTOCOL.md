@@ -81,3 +81,9 @@ A result below any bar means no claim for that question. The result is recorded 
 
 - **Run 3 result (kept):** beats the vendor-style list (pooled 1.74x, 4 of 4 tiers); cost-of-living claim met (test ROC AUC 0.5866 vs 0.5728, +0.0138) after not being met in runs 1 and 2. The gap is within chance variation for a test set of about 3,800 qualified offers, so across runs the cost-of-living result is treated as inconclusive. Evidence: `evidence/*_run3.txt`.
 - **Change:** 622 more Gold segment customers in Apex and 514 in Holly Springs (author's request, demo visibility); income for the Apex and Holly Springs boost set to $75,000 to $125,000 to match the mass affluent band for those suburbs. Bars unchanged.
+
+### 2026-11-23: rule change before run 5 (runs 1 to 4 and the end-to-end rerun kept)
+
+- **Result before the change (kept):** the end-to-end rerun of run 4's data gave the same results as run 4 (pooled 1.56x, 3 of 4 tiers; cost-of-living +0.0136; judge 99.5% / 100% / 100%). Evidence: `evidence/*_final_before_715.txt`, `evidence/11_genai_judge_run6.txt`.
+- **Change:** the Platinum card's minimum credit score is lowered from 750 to 715 (author's request, a product rule). This changes which customers qualify for Platinum and the Platinum balance transfer segment, so the data is regenerated and every stage rerun. Bars unchanged.
+- Run 5 results are reported next to runs 1 to 4.

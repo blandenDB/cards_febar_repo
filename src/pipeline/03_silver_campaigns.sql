@@ -13,7 +13,7 @@ COMMENT 'Card tier qualification rules (published tier rules)'
 AS SELECT * FROM VALUES
   ('Silver', 650, 40000, 1000, 0, 18.99, 25.99),
   ('Gold', 700, 50000, 2500, 95, 14.99, 25.99),
-  ('Platinum', 750, 125000, 5000, 195, 12.99, 25.99),
+  ('Platinum', 715, 125000, 5000, 195, 12.99, 25.99),
   ('Cashback', 650, 50000, 0, 50, 15.99, 25.99)
 AS t(card_product, min_credit_score, min_income, min_avg6_deposit, annual_fee, apr_min, apr_max);
 
