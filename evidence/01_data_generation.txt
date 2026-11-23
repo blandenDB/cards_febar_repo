@@ -1,5 +1,5 @@
-# Evidence 01: synthetic data generation (data as of run 4)
-# Job cards_setup, 2026-11-21T01:47Z
+# Evidence 01: synthetic data generation (run 5 data: Platinum minimum credit score 715)
+# Job cards_setup, 2026-11-23T14:48Z
 
 {
   "source_customers": 175885,
@@ -13,8 +13,8 @@
     "platinum_bt": 2159
   },
   "total_customers": 182135,
-  "calibration_factor": 0.576,
-  "acceptance_rate_overall": 0.0588,
+  "calibration_factor": 0.575,
+  "acceptance_rate_overall": 0.0597,
   "accounts": 240280,
   "balance_rows": 5464050,
   "balance_months": 30,
@@ -23,19 +23,19 @@
   "late_file_held_back": "crm_solicitations_202603.csv",
   "late_file_rows": 7642,
   "resend_file_duplicate_rows": 7577,
-  "xref_unmapped_customers": 1852,
+  "xref_unmapped_customers": 1850,
   "bad_credit_scores": 40,
-  "qualified_solicitations": 79931,
-  "qualified_acceptance_rate": 0.0625,
+  "qualified_solicitations": 79881,
+  "qualified_acceptance_rate": 0.0633,
   "segments": {
-    "platinum_bt": 2888,
+    "platinum_bt": 3315,
     "gold": 3459,
     "silver_coastal": 155
   },
   "acceptance_by_card_qualified": {
-    "Silver": 0.057,
-    "Gold": 0.0667,
-    "Platinum": 0.0992,
-    "Cashback": 0.0586
+    "Silver": 0.0558,
+    "Gold": 0.07,
+    "Platinum": 0.0984,
+    "Cashback": 0.0579
   }
 }

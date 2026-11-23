@@ -1,6 +1,6 @@
-# Evidence 02: Lakeflow pipeline cards_pipeline (data as of run 4)
-# Update 1: full refresh (March 2026 file not yet arrived): 5a526f12-f935-4e46-8804-51a00fe34d2e
-# Update 2: job cards_daily run 919224068017334 (land_files landed the late file, then pipeline refresh)
+# Evidence 02: Lakeflow pipeline cards_pipeline (run 5 data)
+# Update 1: full refresh (March 2026 file not yet arrived): a811f817-74c4-4b70-b3ee-3b495236b638
+# Update 2: job cards_daily run 868462563606424 (land_files landed the late file, then pipeline refresh)
 
 =================== AFTER UPDATE 1 (before the late file) ===================
 ## Row counts by layer
@@ -14,13 +14,13 @@ silver_accounts                  240280
 bronze_ecif_balances             5464050
 silver_balances_monthly          5464050
 bronze_crm_solicitations         182070 
-silver_solicitations             172674 
-silver_solicitations_quarantine  1819   
-bronze_crm_xref                  180283 
+silver_solicitations             172677 
+silver_solicitations_quarantine  1816   
+bronze_crm_xref                  180285 
 silver_macro_monthly             1316   
-gold_features                    172674 
-gold_penetration_by_tier         12328  
-gold_cohort_growth               258    
+gold_features                    172677 
+gold_penetration_by_tier         12357  
+gold_cohort_growth               255    
 
 ## Solicitation files landed (resent June 2025 file present; March 2026 not yet arrived)
 file                                 rows
@@ -53,14 +53,14 @@ crm_solicitations_202610.csv         7606
 ## Duplicates removed from the resent file
 solicitations_received_twice  duplicate_rows_dropped
 ----------------------------  ----------------------
-7501                          7501                  
+7496                          7496                  
 
 ## Quarantine by rule
 entity         quarantine_reason          n   
 -------------  -------------------------  ----
 customers      credit_score_out_of_range  40  
-solicitations  crm_key_not_in_xref        1780
-solicitations  customer_quarantined       39  
+solicitations  crm_key_not_in_xref        1776
+solicitations  customer_quarantined       40  
 
 ## Load checks (fail-the-update rules)
 solicitation_files  min_rows_per_file  rescued_rows  unmatched_pct
@@ -70,7 +70,7 @@ solicitation_files  min_rows_per_file  rescued_rows  unmatched_pct
 ## Cleanup: city spelling and Chapel Hill payment fill
 city_as_received  city           n    
 ----------------  -------------  -----
-Winston-salem     Winston-Salem  12083
+Winston-salem     Winston-Salem  12084
 Winston-Salem     Winston-Salem  120  
 
 ## SELECT employment_status, count(*) filled, min(monthly_household_pmt) low, percentile_approx(monthly
@@ -78,16 +78,16 @@ employment_status  filled  low      median   high
 -----------------  ------  -------  -------  -------
 employed           818     744.15   922.67   1113.82
 retired            38      1112.32  1387.65  1651.09
-self_employed      166     768.11   952.75   1147.66
-student            1530    404.91   508.73   607.07 
+self_employed      167     768.11   956.12   1147.66
+student            1529    404.91   508.91   607.07 
 unemployed         99      1078.23  1316.46  1609.75
 
 ## Customers by record origin
 record_origin    n     
 ---------------  ------
-added_synthetic  6249  
+added_synthetic  6248  
 adjusted         81    
-source           175765
+source           175766
 
 ## Public price data: interpolated month and coverage
 first_month  last_month  metros  interpolated_months  interpolated_month
@@ -97,15 +97,15 @@ first_month  last_month  metros  interpolated_months  interpolated_month
 ## Qualified solicitations and acceptance (metric inputs)
 solicitations  qualified  acceptance_all  penetration_rate_qualified
 -------------  ---------  --------------  --------------------------
-172674         75693      0.059           0.0626                    
+172677         75711      0.0597          0.0636                    
 
 ## Card Product Penetration Rate by Tier (accepted / qualified targeted)
 tier      qualified_targeted  accepted  penetration_rate
 --------  ------------------  --------  ----------------
-Cashback  22779               1329      0.0583          
-Gold      22219               1481      0.0667          
-Platinum  3836                381       0.0993          
-Silver    26859               1548      0.0576          
+Cashback  22664               1324      0.0584          
+Gold      21251               1499      0.0705          
+Platinum  5140                509       0.099           
+Silver    26656               1482      0.0556          
 
 ## Expectation results from the pipeline event log (latest update)
 dataset                             expectation                passed  failed
@@ -120,7 +120,7 @@ c360_bank.cards.silver_load_checks  xref_match_rate            1       0
 ## Reconciliation with generator ground truth (seed volume; never read by the pipeline)
 planted_unmapped_xref  quarantined_unmapped_xref  planted_bad_credit_scores  quarantined_customers  qualified_flag_agrees  solicitations_compared  accepted_flag_agrees
 ---------------------  -------------------------  -------------------------  ---------------------  ---------------------  ----------------------  --------------------
-1852                   1780                       40                         40                     172674                 172674                  172674              
+1850                   1776                       40                         40                     172677                 172677                  172677              
 
 
 =================== AFTER UPDATE 2 (late file processed) ===================
@@ -135,13 +135,13 @@ silver_accounts                  240280
 bronze_ecif_balances             5464050
 silver_balances_monthly          5464050
 bronze_crm_solicitations         189712 
-silver_solicitations             180243 
-silver_solicitations_quarantine  1892   
-bronze_crm_xref                  180283 
+silver_solicitations             180245 
+silver_solicitations_quarantine  1890   
+bronze_crm_xref                  180285 
 silver_macro_monthly             1316   
-gold_features                    180243 
-gold_penetration_by_tier         12871  
-gold_cohort_growth               260    
+gold_features                    180245 
+gold_penetration_by_tier         12899  
+gold_cohort_growth               256    
 
 ## Solicitation files landed (resent June 2025 file present; March 2026 not yet arrived)
 file                                 rows
@@ -175,13 +175,13 @@ crm_solicitations_202610.csv         7606
 ## Duplicates removed from the resent file
 solicitations_received_twice  duplicate_rows_dropped
 ----------------------------  ----------------------
-7501                          7501                  
+7496                          7496                  
 
 ## Quarantine by rule
 entity         quarantine_reason          n   
 -------------  -------------------------  ----
 customers      credit_score_out_of_range  40  
-solicitations  crm_key_not_in_xref        1852
+solicitations  crm_key_not_in_xref        1850
 solicitations  customer_quarantined       40  
 
 ## Load checks (fail-the-update rules)
@@ -192,7 +192,7 @@ solicitation_files  min_rows_per_file  rescued_rows  unmatched_pct
 ## Cleanup: city spelling and Chapel Hill payment fill
 city_as_received  city           n    
 ----------------  -------------  -----
-Winston-salem     Winston-Salem  12083
+Winston-salem     Winston-Salem  12084
 Winston-Salem     Winston-Salem  120  
 
 ## SELECT employment_status, count(*) filled, min(monthly_household_pmt) low, percentile_approx(monthly
@@ -200,16 +200,16 @@ employment_status  filled  low      median   high
 -----------------  ------  -------  -------  -------
 employed           818     744.15   922.67   1113.82
 retired            38      1112.32  1387.65  1651.09
-self_employed      166     768.11   952.75   1147.66
-student            1530    404.91   508.73   607.07 
+self_employed      167     768.11   956.12   1147.66
+student            1529    404.91   508.91   607.07 
 unemployed         99      1078.23  1316.46  1609.75
 
 ## Customers by record origin
 record_origin    n     
 ---------------  ------
-added_synthetic  6249  
+added_synthetic  6248  
 adjusted         81    
-source           175765
+source           175766
 
 ## Public price data: interpolated month and coverage
 first_month  last_month  metros  interpolated_months  interpolated_month
@@ -219,15 +219,15 @@ first_month  last_month  metros  interpolated_months  interpolated_month
 ## Qualified solicitations and acceptance (metric inputs)
 solicitations  qualified  acceptance_all  penetration_rate_qualified
 -------------  ---------  --------------  --------------------------
-180243         79075      0.059           0.0626                    
+180245         79070      0.0597          0.0634                    
 
 ## Card Product Penetration Rate by Tier (accepted / qualified targeted)
 tier      qualified_targeted  accepted  penetration_rate
 --------  ------------------  --------  ----------------
-Cashback  23782               1395      0.0587          
-Gold      23195               1549      0.0668          
-Platinum  4012                398       0.0992          
-Silver    28086               1612      0.0574          
+Cashback  23709               1376      0.058           
+Gold      22202               1557      0.0701          
+Platinum  5349                529       0.0989          
+Silver    27810               1553      0.0558          
 
 ## Expectation results from the pipeline event log (latest update)
 dataset                             expectation                passed  failed
@@ -242,19 +242,19 @@ c360_bank.cards.silver_load_checks  xref_match_rate            1       0
 ## Reconciliation with generator ground truth (seed volume; never read by the pipeline)
 planted_unmapped_xref  quarantined_unmapped_xref  planted_bad_credit_scores  quarantined_customers  qualified_flag_agrees  solicitations_compared  accepted_flag_agrees
 ---------------------  -------------------------  -------------------------  ---------------------  ---------------------  ----------------------  --------------------
-1852                   1852                       40                         40                     180243                 180243                  180243              
+1850                   1850                       40                         40                     180245                 180245                  180245              
 
 
 ## Featured segments and generations: acceptance by campaign year (pipeline tables)
 segment                                 n       year1   year1_mar_sep  year2 
 --------------------------------------  ------  ------  -------------  ------
-Platinum 0% balance transfer segment    1785    0.1831  0.1903         0.1777
-Same segment, travel and entertainment  949     0.0212  NULL           0.0   
-Gold grocery segment                    3017    0.148   NULL           0.1852
-Generation: gen_z                       24973   0.0457  NULL           0.0478
-Generation: boomer                      29335   0.0422  NULL           0.0402
-Generation: silent                      13453   0.0263  NULL           0.0283
-Generation: gen_x                       50687   0.0675  NULL           0.0649
-Generation: millennial                  61795   0.0719  NULL           0.0746
-All solicitations                       180243  0.0588  NULL           0.0591
+Platinum 0% balance transfer segment    2056    0.2017  0.2268         0.1951
+Same segment, travel and entertainment  1097    0.0215  NULL           0.0056
+Gold grocery segment                    3028    0.1595  NULL           0.1802
+Generation: gen_z                       24973   0.0468  NULL           0.0507
+Generation: boomer                      29359   0.0427  NULL           0.0411
+Generation: silent                      13444   0.0244  NULL           0.0244
+Generation: gen_x                       50688   0.0668  NULL           0.0696
+Generation: millennial                  61781   0.0716  NULL           0.075 
+All solicitations                       180245  0.0586  NULL           0.0608
 

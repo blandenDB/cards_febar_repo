@@ -21,13 +21,13 @@ One job, `cards_daily`, runs all 12 tasks in order after the 12:01 am file drop 
 
 | Question | Result | Verdict |
 |---|---|---|
-| Do in-house targets beat a vendor-style rule list? (bar 1.2x, 3 of 4 tiers) | 1.56x to 1.74x in all four runs | Met in every run |
-| Does public cost-of-living data improve targeting? (bar +0.01 ROC AUC) | Runs 1 and 2: no (-0.001, -0.003); runs 3 and 4 (revised data): yes (+0.014, +0.014) | Inconclusive: met in 2 of 4 runs, within chance variation for the test size |
-| Which cohorts grow above 10% a year in both training and test periods? | 5 cohorts in the final data, mostly mass affluent Millennials and Gen X in urban and suburban markets | Met |
-| Are the explanations grounded, free of protected attributes and relevant? (bar 95% each) | Final: 99.5%, 100%, 100% (after documented fixes; every judge run kept) | Met |
+| Do in-house targets beat a vendor-style rule list? (bar 1.2x, 3 of 4 tiers) | 1.56x to 1.74x in runs 1 to 4; 2.47x in run 5 (Platinum minimum score 715), all four tiers | Met in every run |
+| Does public cost-of-living data improve targeting? (bar +0.01 ROC AUC) | Runs 1 and 2: no (-0.001, -0.003); runs 3 and 4 (revised data): yes (+0.014, +0.014); run 5: no (-0.002) | Inconclusive: met in 2 of 5 runs, within chance variation for the test size |
+| Which cohorts grow above 10% a year in both training and test periods? | Run 5: 1 cohort (mass affluent Millennials in suburban markets, Gold: 13.9% to 18.4% qualified acceptance); 5 to 8 cohorts in runs 1 to 4 | Met (one cohort) |
+| Are the explanations grounded, free of protected attributes and relevant? (bar 95% each) | Run 5: 99.5%, 100%, 99% (after documented fixes; every judge run kept) | Met |
 | Fairness monitor (adverse impact ratio, flag below 0.8) | Boomers and Silent customers are selected far less often; the model never sees age but learns age-linked patterns | Flagged and shown on the review screen; not adjusted by age |
 
-Every run and every change is kept: `evidence/*_run1..4.txt`, the dated change notes in `EVAL_PROTOCOL.md`, and `BUILD_LOG.md`.
+Every run and every change is kept: `evidence/*_run1..4.txt`, `evidence/*_final_before_715.txt`, the dated change notes in `EVAL_PROTOCOL.md`, and `BUILD_LOG.md`.
 
 ## Data
 

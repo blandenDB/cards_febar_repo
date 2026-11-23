@@ -1,27 +1,30 @@
 # Evidence 07: Genie space (CDO and Data & Analytics) and benchmark evaluations
-# Captured 2026-11-21T03:35:53Z by tools/genie_evidence.py
+# Captured 2026-11-23T14:55:40Z by tools/genie_evidence.py
 
 Genie space 01f1e55c4c5d176cb2dc15ceb85022f1: tables c360_bank.cards.v_cdo_summary, c360_bank.cards.v_cohort_growth, c360_bank.cards.v_price_trends, c360_bank.cards.v_review_summary; 7 sample questions, 3 example SQLs, 10 benchmark questions. Bar: 8 of 10 correct.
 
 ## Benchmark evaluation runs (oldest first)
 01f1e55c52a51e49998b215082ec860b  2026-11-21T03:33:31Z  DONE  correct 10/10  needs_review 0
+01f1e74d99481a1985bc2901f900ff09  2026-11-23T14:53:09Z  DONE  correct 10/10  needs_review 0
 
-## Latest run 01f1e55c52a51e49998b215082ec860b: per question
+## Latest run 01f1e74d99481a1985bc2901f900ff09: per question
 
 Q: What was the gasoline price per gallon in October 2026?
 assessment: GOOD 
 Genie SQL:
-SELECT MAX(`gasoline_usd_per_gallon`) AS `gasoline_usd_per_gallon`
+SELECT DISTINCT `gasoline_usd_per_gallon` AS `gasoline_usd_per_gallon`
 FROM `c360_bank`.`cards`.`v_price_trends`
-WHERE `month` = DATE'2026-10-01'
+WHERE `month` = DATE '2026-10-01'
   AND `gasoline_usd_per_gallon` IS NOT NULL
 
 Q: Which tiers have cohorts growing above 10% a year, and how many in each?
 assessment: GOOD 
 Genie SQL:
-SELECT `tier`, COUNT(*) AS `cohorts_growing_above_10pct`
+SELECT
+  `tier`,
+  COUNT(*) AS `cohorts_growing_above_10pct`
 FROM `c360_bank`.`cards`.`v_cohort_growth`
-WHERE `growing_above_10pct` = TRUE
+WHERE `growing_above_10pct` = true
   AND `tier` IS NOT NULL
 GROUP BY `tier`
 ORDER BY `cohorts_growing_above_10pct` DESC, `tier`
@@ -44,7 +47,6 @@ SELECT
 FROM `c360_bank`.`cards`.`v_cdo_summary`
 WHERE `generation` IS NOT NULL
 GROUP BY `generation`
-HAVING SUM(`qualified_targeted`) > 0
 ORDER BY `generation`
 
 Q: Which 5 cities had the most new cards?
@@ -57,7 +59,8 @@ WITH `city_totals` AS (
   FROM `c360_bank`.`cards`.`v_cdo_summary`
   WHERE `city` IS NOT NULL
   GROUP BY `city`
-), `ranked_cities` AS (
+),
+`ranked_cities` AS (
   SELECT
     `city`,
     `new_cards`,
@@ -69,7 +72,7 @@ SELECT
   `new_cards`
 FROM `ranked_cities`
 WHERE `city_rank` <= 5
-ORDER BY `city_rank`, `city`
+ORDER BY `new_cards` DESC, `city` ASC
 
 Q: What is the penetration rate for mass affluent customers compared with other customers?
 assessment: GOOD 
@@ -93,11 +96,7 @@ FROM `c360_bank`.`cards`.`v_cdo_summary`
 Q: What is the Card Product Penetration Rate by tier?
 assessment: GOOD 
 Genie SQL:
-SELECT
-  `tier`,
-  SUM(`qualified_targeted`) AS `qualified_targeted`,
-  SUM(`new_cards`) AS `new_cards`,
-  ROUND(try_divide(SUM(`new_cards`),SUM(`qualified_targeted`)), 4) AS `penetration_rate`
+SELECT `tier`, SUM(`qualified_targeted`) AS `qualified_targeted`, SUM(`new_cards`) AS `new_cards`, ROUND(try_divide(SUM(`new_cards`),SUM(`qualified_targeted`)), 4) AS `penetration_rate`
 FROM `c360_bank`.`cards`.`v_cdo_summary`
 WHERE `tier` IS NOT NULL
 GROUP BY `tier`
@@ -106,7 +105,9 @@ ORDER BY `tier`
 Q: How many new cards were issued in each month of 2026?
 assessment: GOOD 
 Genie SQL:
-SELECT `month`, SUM(`new_cards`) AS `new_cards`
+SELECT
+  `month`,
+  SUM(`new_cards`) AS `new_cards`
 FROM `c360_bank`.`cards`.`v_cdo_summary`
 WHERE `month` IS NOT NULL
   AND `month` >= DATE'2026-01-01'
@@ -117,32 +118,30 @@ ORDER BY `month`
 Q: What is the Gold penetration rate in Apex?
 assessment: GOOD 
 Genie SQL:
-SELECT SUM(v_cdo_summary.qualified_targeted) AS qualified_targeted, SUM(v_cdo_summary.new_cards) AS new_cards, ROUND(try_divide(SUM(v_cdo_summary.new_cards), SUM(v_cdo_summary.qualified_targeted)), 4) AS penetration_rate FROM c360_bank.cards.v_cdo_summary WHERE v_cdo_summary.tier = 'Gold' AND v_cdo_summary.city = 'Apex'
+SELECT
+  SUM(`qualified_targeted`) AS `qualified_targeted`,
+  SUM(`new_cards`) AS `new_cards`,
+  ROUND(try_divide(SUM(`new_cards`),SUM(`qualified_targeted`)), 4) AS `penetration_rate`
+FROM `c360_bank`.`cards`.`v_cdo_summary`
+WHERE `tier` IS NOT NULL
+  AND `city` IS NOT NULL
+  AND `tier` ILIKE '%Gold%'
+  AND `city` ILIKE '%Apex%'
 
-## Live conversation check (cost-of-living instruction)
-Question: Do rising grocery prices drive Gold card acceptance? Show monthly Gold penetration next to the 3-month change in grocery prices.
+## Live conversation check (review outcomes, after the run 5 app test)
+Question: How have campaign reviewers decided on the next campaign's targets so far, by region and tier?
 Genie SQL:
 SELECT
-  s.month,
-  SUM(s.qualified_targeted) AS qualified_targeted,
-  SUM(s.new_cards) AS new_cards,
-  ROUND(try_divide(SUM(s.new_cards), SUM(s.qualified_targeted)), 4) AS gold_penetration_rate,
-  MAX(p.food_at_home_3m_change) AS food_at_home_3m_change
-FROM c360_bank.cards.v_cdo_summary s
-LEFT JOIN c360_bank.cards.v_price_trends p
-  ON p.month = s.month
- AND p.metro_area = s.metro_area
-WHERE s.tier = 'Gold'
-  AND s.month IS NOT NULL
-  AND p.food_at_home_3m_change IS NOT NULL
-GROUP BY s.month
-ORDER BY s.month
+  `campaign_region`,
+  `tier`,
+  SUM(CASE WHEN `decision` ILIKE '%accept%' THEN `reviews` ELSE 0 END) AS `accept_reviews`,
+  SUM(CASE WHEN `decision` ILIKE '%exclude%' THEN `reviews` ELSE 0 END) AS `exclude_reviews`,
+  SUM(`reviews`) AS `total_reviews`,
+  MAX(`last_review_at`) AS `last_review_at`
+FROM `c360_bank`.`cards`.`v_review_summary`
+WHERE `campaign_region` IS NOT NULL
+  AND `tier` IS NOT NULL
+GROUP BY `campaign_region`, `tier`
+ORDER BY `campaign_region`, `tier`
 Genie answer:
-The monthly data does **not show a clear pattern** that rising grocery prices consistently move with Gold card penetration, so this supports only an **association, not a proven driver**. Examples include:
-- **2025-02:** Gold penetration was **0.0680** with grocery prices up **0.0110** over 3 months
-- **2025-06:** Gold penetration was **0.0768** with grocery prices up just **0.0018**
-- **2025-09:** Gold penetration was **0.0554** while grocery prices were up **0.0112**
-- **2026-05:** Gold penetration was **0.0851** with grocery prices up **0.0047**
-- **2026-06:** Gold penetration reached its high of **0.0894** while grocery prices were up **0.0113**
-
-Across all **24 months**, Gold penetration ranged from **0.0476** to **0.0894** while the 3-month grocery price change ranged from **0.0008** to **0.0113**, with both high and low penetration appearing at both higher and lower grocery inflation levels.
+So far, for **Triangle** and **Gold**, reviewers recorded **2 total reviews**, with **0 accept reviews** and **2 exclude reviews**; the most recent review timestamp is **2026-11-23 14:51:30.761Z**. In the visible data, **Triangle / Gold** is currently a fully excluded segment for the next campaign.

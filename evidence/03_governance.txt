@@ -1,5 +1,5 @@
 # Evidence 03: Unity Catalog governance for c360_bank.cards
-# Captured 2026-11-21T03:38Z by tools/run_sql.py tools/queries/03_governance.sql
+# Captured 2026-11-23T14:48Z by tools/run_sql.py tools/queries/03_governance.sql
 
 ## Policy functions
 routine_name           has_body  comment                                                                                                                                               

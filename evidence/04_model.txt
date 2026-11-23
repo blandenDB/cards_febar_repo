@@ -1,0 +1,48 @@
+# Evidence 04: acceptance model and target scores (run 5: Platinum minimum score 715; earlier runs in *_run1..4.txt and *_final_before_715.txt)
+# Job cards_daily run 868462563606424, task train_and_score; captured 2026-11-23T14:48Z
+
+## Run summary (task stdout)
+{"task": "train_and_score", "train_rows": 47424, "test_rows": 3878, "auc_by_offer": {"SIL_BT6": {"model": 0.5586, "model_no_macro": 0.592, "baseline": 0.4841, "n_test": 1409, "accepts_test": 66}, "GLD_GROC5": {"model": 0.7173, "model_no_macro": 0.6959, "baseline": 0.4352, "n_test": 1091, "accepts_test": 92}, "PLT_BT12": {"model": 0.591, "model_no_macro": 0.6113, "baseline": 0.617, "n_test": 138, "accepts_test": 21}, "PLT_TE5": {"model": 0.5787, "model_no_macro": 0.6204, "baseline": 0.3241, "n_test": 110, "accepts_test": 2}, "CB_ALL3": {"model": 0.4968, "model_no_macro": 0.5149, "baseline": 0.4412, "n_test": 1130, "accepts_test": 76}}, "top20_by_tier": [{"tier": "Silver", "n_test": 1409, "top20_n": 282, "base_rate": 0.0468, "model_top20_rate": 0.0603, "baseline_top20_rate": 0.0355, "model_no_macro_top20_rate": 0.0674, "ratio_vs_baseline": 1.7}, {"tier": "Gold", "n_test": 1091, "top20_n": 218, "base_rate": 0.0843, "model_top20_rate": 0.1789, "baseline_top20_rate": 0.0229, "model_no_macro_top20_rate": 0.1835, "ratio_vs_baseline": 7.8}, {"tier": "Platinum", "n_test": 248, "top20_n": 50, "base_rate": 0.0927, "model_top20_rate": 0.16, "baseline_top20_rate": 0.12, "model_no_macro_top20_rate": 0.16, "ratio_vs_baseline": 1.333}, {"tier": "Cashback", "n_test": 1130, "top20_n": 226, "base_rate": 0.0673, "model_top20_rate": 0.0442, "baseline_top20_rate": 0.0398, "model_no_macro_top20_rate": 0.0708, "ratio_vs_baseline": 1.111}], "pooled_model_top20_rate": 0.0954, "pooled_baseline_top20_rate": 0.0387, "pooled_ratio": 2.467, "tiers_at_or_above_baseline": 4, "auc_pooled": 0.6276, "auc_pooled_no_macro": 0.6294, "auc_gain_from_prices": -0.0018, "claims": {"beats_vendor_style_list": true, "cost_of_living_improves_targeting": false}, "fairness_flags": [{"attribute": "generation", "group_value": "boomer", "n_test_qualified": 736, "selected_top20": 61, "selection_share": 0.0829, "adverse_impact_ratio": 0.263, "flag_below_0_8": true}, {"attribute": "generation", "group_value": "gen_x", "n_test_qualified": 1229, "selected_top20": 240, "selection_share": 0.1953, "adverse_impact_ratio": 0.619, "flag_below_0_8": true}, {"attribute": "generation", "group_value": "gen_z", "n_test_qualified": 280, "selected_top20": 69, "selection_share": 0.2464, "adverse_impact_ratio": 0.781, "flag_below_0_8": true}, {"attribute": "generation", "group_value": "silent", "n_test_qualified": 378, "selected_top20": 10, "selection_share": 0.0265, "adverse_impact_ratio": 0.084, "flag_below_0_8": true}, {"attribute": "marital_status", "group_value": "widowed", "n_test_qualified": 160, "selected_top20": 27, "selection_share": 0.1688, "adverse_impact_ratio": 0.794, "flag_below_0_8": true}], "registered_model": "c360_bank.cards.cards_acceptance_model", "model_version": "7", "eval_run_id": "21c248fc2a674ac5a05cbec97d67749d", "targets_scored": 206434, "top20_targets": 41287, "reason_1_mix": {"credit_score": 64238, "city": 54933, "monthly_household_pmt": 18396, "tenure": 16745, "annual_income": 15840, "avg6_total_balance": 15282, "cost_of_living": 8211, "home": 7594, "house_prices": 3904, "employment": 847, "mass_affluent": 410, "accounts": 34}, "features": ["annual_income", "credit_score", "monthly_household_pmt", "residence_year", "years_at_residence", "tenure_years", "n_accounts", "has_savings", "has_money_market", "avg6_total_balance", "mass_affluent", "urban_suburban", "low_cost_market", "food_at_home_3m_change", "gasoline_3m_change", "cpi_all_items_yoy", "used_vehicles_yoy", "new_vehicles_yoy", "gasoline_usd_per_gallon", "house_price_yoy", "city", "market_type", "own_rent_home", "employment_status", "preferred_channel", "campaign_region"]}
+
+## Target list for the next campaign (gold_target_scores)
+card_product  offer_code  targets  top20_targets  avg_score  avg_score_top20  model_version
+------------  ----------  -------  -------------  ---------  ---------------  -------------
+Cashback      CB_ALL3     66861    13372          0.0585     0.0738           7            
+Gold          GLD_GROC5   41363    8273           0.0708     0.1331           7            
+Platinum      PLT_BT12    7181     2819           0.0955     0.2009           7            
+Platinum      PLT_TE5     7181     53             0.0047     0.195            7            
+Silver        SIL_BT6     83848    16770          0.0554     0.0723           7            
+
+## Top reason mix (reason_1_code)
+reason_1_code          targets
+---------------------  -------
+credit_score           64238  
+city                   54933  
+monthly_household_pmt  18396  
+tenure                 16745  
+annual_income          15840  
+avg6_total_balance     15282  
+cost_of_living         8211   
+home                   7594   
+house_prices           3904   
+employment             847    
+mass_affluent          410    
+accounts               34     
+
+## Sample top targets (synthetic customers)
+target_id                                       card_product  offer_code  city        score   rank_in_tier  reason_1                                 reason_2                                 reason_3                                                                                                                                     
+----------------------------------------------  ------------  ----------  ----------  ------  ------------  ---------------------------------------  ---------------------------------------  ---------------------------------------------------------------------------------------------------------------------------------------------
+cd4d475e-6a88-4c46-b986-16f51b072b29-CB_ALL3    Cashback      CB_ALL3     Charleston  0.1762  1             lives in Charleston (urban core market)  monthly household payment $3,187         prices have risen in the area: groceries +0.3% and gasoline +6.2% over the last 3 months (South region figures; context, not a proven driver)
+9b66db6e-3144-4f64-80db-1e708c44b3a1-CB_ALL3    Cashback      CB_ALL3     Charleston  0.1664  2             monthly household payment $4,007         lives in Charleston (urban core market)  prices have risen in the area: groceries +0.3% and gasoline +6.2% over the last 3 months (South region figures; context, not a proven driver)
+873cbcb9-2d62-4dc8-8101-d1a88dd1e5fa-GLD_GROC5  Gold          GLD_GROC5   Wilmington  0.2901  1             lives in Wilmington (urban core market)  credit score 850                         monthly household payment $1,097                                                                                                             
+b9b0005e-010a-4c75-9b5e-0e2691dd9360-GLD_GROC5  Gold          GLD_GROC5   Wilmington  0.2808  2             lives in Wilmington (urban core market)  credit score 850                         monthly household payment $1,358                                                                                                             
+159e3e8a-50c8-49ea-8812-49066538544c-PLT_BT12   Platinum      PLT_BT12    Charleston  0.7117  2             monthly household payment $1,515         lives in Charleston (urban core market)  credit score 816                                                                                                                             
+3a5116c6-4730-4da9-a8b6-bdda07730ce9-PLT_TE5    Platinum      PLT_TE5     Charleston  0.717   1             lives in Charleston (urban core market)  6-month average deposit balance $97,478  annual income $200,000                                                                                                                       
+bd165f09-b6c7-48a2-8eab-e90c50b5eb3d-SIL_BT6    Silver        SIL_BT6     Charleston  0.1281  1             lives in Charleston (urban core market)  customer for 23 year(s)                  credit score 801                                                                                                                             
+cf2555c5-60b3-47c2-8699-bbe0d0622646-SIL_BT6    Silver        SIL_BT6     Charleston  0.1281  2             lives in Charleston (urban core market)  credit score 784                         customer for 24 year(s)                                                                                                                      
+
+## Row filter attached
+table_name          filter_name                          target_columns 
+------------------  -----------------------------------  ---------------
+gold_target_scores  c360_bank.cards.cards_region_filter  campaign_region
+

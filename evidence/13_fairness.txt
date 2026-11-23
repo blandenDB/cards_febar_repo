@@ -1,0 +1,21 @@
+# Evidence 13: fairness monitor (run 5)
+# Job cards_daily run 868462563606424, task train_and_score; captured 2026-11-23T14:48Z
+
+## Fairness monitor (section 9): share of test-set qualified customers selected into the top 20%, by protected group
+attribute       group_value  n_test_qualified  selected_top20  selection_share  adverse_impact_ratio  flag_below_0_8  evaluated_at            
+--------------  -----------  ----------------  --------------  ---------------  --------------------  --------------  ------------------------
+generation      silent       378               10              0.0265           0.084                 true            2026-11-23T14:33:49.897Z
+generation      boomer       736               61              0.0829           0.263                 true            2026-11-23T14:33:49.897Z
+generation      gen_x        1229              240             0.1953           0.619                 true            2026-11-23T14:33:49.897Z
+generation      gen_z        280               69              0.2464           0.781                 true            2026-11-23T14:33:49.897Z
+generation      millennial   1255              396             0.3155           1.0                   false           2026-11-23T14:33:49.897Z
+marital_status  widowed      160               27              0.1688           0.794                 true            2026-11-23T14:33:49.897Z
+marital_status  married      2250              437             0.1942           0.913                 false           2026-11-23T14:33:49.897Z
+marital_status  divorced     297               63              0.2121           0.998                 false           2026-11-23T14:33:49.897Z
+marital_status  single       1171              249             0.2126           1.0                   false           2026-11-23T14:33:49.897Z
+
+## Model input contains no protected attribute (columns of v_model_features named like a protected attribute)
+protected_columns_in_model_input
+--------------------------------
+0                               
+

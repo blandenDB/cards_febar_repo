@@ -1,0 +1,65 @@
+# Evidence 11: GenAI judge (run 5 data, job cards_daily run 868462563606424). Earlier runs: 11_genai_judge_run1..4.txt, _run6.txt and the table below.
+
+{
+    "task": "genai_judge",
+    "sample": 200,
+    "generator": "databricks-claude-haiku-5-5",
+    "judge": "databricks-claude-sonnet-5-5",
+    "pass_rates": {
+        "grounded": 0.995,
+        "no_protected_attributes": 1.0,
+        "relevant": 0.99
+    },
+    "bar": 0.95,
+    "met": {
+        "grounded": true,
+        "no_protected_attributes": true,
+        "relevant": true
+    },
+    "claim": "explanations meet the protocol bar",
+    "examples_of_failures": [
+        {
+            "card": "Platinum",
+            "failed": [
+                "grounded"
+            ],
+            "explanation": "Why: The customer meets the published Platinum card requirements and ranks in the top 1% of qualified customers most likely to respond to Platinum offers, driven mainly by a monthly household payment of $3,441. Home prices in the area have risen 1.1% over the last year, which is context rather than a proven driver.",
+            "rationale": {
+                "grounded": "The guideline requires the response to state only facts found in the offer and customer facts, with no invented numbers, rates, fees, promotions, life events or other details. Checking each claim in the response: (1) The customer meets the published Platinum card requirements, which is given. (2) Th"
+            }
+        },
+        {
+            "card": "Gold",
+            "failed": [
+                "relevant"
+            ],
+            "explanation": "Why: The customer meets the published Gold card requirements and ranks among the most likely to respond to Gold offers, with the main factors being residence in the Greensboro suburban-style metro market and a monthly payment of $1,992. Prices have risen in the area over the last three months, but this is context only and not a proven driver of response.",
+            "rationale": {
+                "relevant": "The guideline requires the response to explain why the offer (Gold card, 5% grocery cashback for 12 months) fits this particular customer, using the customer facts. The response does use the customer facts: it says the customer meets the Gold requirements, is in the top group likely to respond, and "
+            }
+        },
+        {
+            "card": "Gold",
+            "failed": [
+                "relevant"
+            ],
+            "explanation": "Why: The customer meets the published Gold card requirements and ranks in the top 1% of qualified customers most likely to respond to Gold offers, with main factors including living in Greensboro, a suburban-style metro market, and a monthly household payment of $1,752. Prices have risen in the area, with groceries up 0.3% and gasoline up 6.2% over the last 3 months (South region figures, context ",
+            "rationale": {
+                "relevant": "The guideline requires the response to explain why the offer fits this particular customer, using the customer facts. The response is titled \"Why:\" and restates several customer facts: the customer meets the Gold requirements, ranks in the top 1% of likely responders, lives in Greensboro (a suburban"
+            }
+        }
+    ],
+    "mlflow_run_id": "fd81d1a73ead425ba8f21d6f86e57a8c"
+}
+
+## Judge runs (all kept)
+judged_at                 sample  judge                         grounded  no_protected_attributes  relevant  all_met  mlflow_run_id                   
+------------------------  ------  ----------------------------  --------  -----------------------  --------  -------  --------------------------------
+2026-11-21T02:25:23.621Z  200     databricks-claude-sonnet-5-5  0.085     1.0                      0.825     false    889b0f3be4e4445392e7380dc3e6a7ad
+2026-11-21T02:36:48.778Z  200     databricks-claude-sonnet-5-5  0.99      1.0                      0.0       false    2d7eb4dd47b5463eacb1722b711e1107
+2026-11-21T02:48:46.917Z  200     databricks-claude-sonnet-5-5  0.895     1.0                      0.975     false    61a7b9c1ca824e68922c26a680413028
+2026-11-21T03:02:25.724Z  200     databricks-claude-sonnet-5-5  1.0       1.0                      0.97      true     78c65e0d8f0f4d64881d3906886618eb
+2026-11-21T03:16:24.378Z  200     databricks-claude-sonnet-5-5  0.99      1.0                      1.0       true     db40c7c821514bd98dbcfc849cac2ea2
+2026-11-21T04:10:48.862Z  200     databricks-claude-sonnet-5-5  0.995     1.0                      1.0       true     e6aa44828d1941dfa2b4b61fcdfb6d87
+2026-11-23T14:47:11.773Z  200     databricks-claude-sonnet-5-5  0.995     1.0                      0.99      true     fd81d1a73ead425ba8f21d6f86e57a8c
+

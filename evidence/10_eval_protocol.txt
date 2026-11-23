@@ -1,0 +1,26 @@
+# Evidence 10: evaluation protocol results (run 5, after the 2026-11-23 change note; runs 1 to 4 kept)
+# Job cards_daily run 868462563606424, task train_and_score; captured 2026-11-23T14:48Z
+
+## EVAL_PROTOCOL.md results (sections 6 and 7), table cards_eval_results
+tier      n_test  top20_n  base_rate  model_top20_rate  baseline_top20_rate  model_no_macro_top20_rate  ratio_vs_baseline
+--------  ------  -------  ---------  ----------------  -------------------  -------------------------  -----------------
+Cashback  1130    226      0.0673     0.0442            0.0398               0.0708                     1.111            
+Gold      1091    218      0.0843     0.1789            0.0229               0.1835                     7.8              
+Platinum  248     50       0.0927     0.16              0.12                 0.16                       1.333            
+Silver    1409    282      0.0468     0.0603            0.0355               0.0674                     1.7              
+
+## SELECT DISTINCT pooled_model_top20_rate, pooled_baseline_top20_rate, pooled_ratio, tiers_at_or_above
+pooled_model_top20_rate  pooled_baseline_top20_rate  pooled_ratio  tiers_at_or_above_baseline  auc_pooled  auc_pooled_no_macro  auc_gain_from_prices  claim_beats_vendor_style_list  claim_cost_of_living  mlflow_run_id                     evaluated_at            
+-----------------------  --------------------------  ------------  --------------------------  ----------  -------------------  --------------------  -----------------------------  --------------------  --------------------------------  ------------------------
+0.0954                   0.0387                      2.467         4                           0.6276      0.6294               -0.0018               true                           false                 21c248fc2a674ac5a05cbec97d67749d  2026-11-23T14:33:43.574Z
+
+## Cohort growth claim (section 8): cohorts growing above 10% a year in both the training and test periods, at least 200 qualified solicitations each
+generation  market_type  mass_affluent  tier  n_p1  n_p2  n_p3  n_p4  rate_p1  rate_p2  rate_p3  rate_p4  growth_train  growth_test
+----------  -----------  -------------  ----  ----  ----  ----  ----  -------  -------  -------  -------  ------------  -----------
+millennial  suburban     true           Gold  454   512   494   534   0.1388   0.1465   0.168    0.1835   0.211         0.253      
+
+## SELECT count(*) AS cohorts, count_if(least(n_p1, n_p2, n_p3, n_p4) >= 200) AS cohorts_with_enough_vo
+cohorts  cohorts_with_enough_volume  growing_above_10pct
+-------  --------------------------  -------------------
+256      30                          1                  
+
