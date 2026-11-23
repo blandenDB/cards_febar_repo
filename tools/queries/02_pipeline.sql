@@ -48,7 +48,7 @@ WITH t AS (SELECT * FROM read_files('/Volumes/c360_bank/cards/seed/ground_truth/
 st AS (SELECT * FROM read_files('/Volumes/c360_bank/cards/seed/ground_truth/solicitation_truth.csv', format => 'csv', header => true))
 SELECT
   (SELECT count(*) FROM t WHERE xref_unmapped = 'True') planted_unmapped_xref,
-  (SELECT count(*) FROM c360_bank.cards.silver_solicitations_quarantine WHERE quarantine_reason = 'crm_key_not_in_xref') quarantined_unmapped_xref,
+  (SELECT count(DISTINCT crm_customer_key) FROM c360_bank.cards.silver_solicitations_quarantine WHERE quarantine_reason = 'crm_key_not_in_xref') quarantined_unmapped_xref_customers,
   (SELECT count(*) FROM t WHERE bad_credit_score = 'True') planted_bad_credit_scores,
   (SELECT count(*) FROM c360_bank.cards.silver_customers_quarantine) quarantined_customers,
   (SELECT count(*) FROM c360_bank.cards.silver_solicitations s JOIN st ON st.solicitation_id = s.solicitation_id WHERE s.qualified = (st.qualified = 'True')) qualified_flag_agrees,

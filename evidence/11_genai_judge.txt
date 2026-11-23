@@ -1,4 +1,4 @@
-# Evidence 11: GenAI judge (run 5 data, job cards_daily run 868462563606424). Earlier runs: 11_genai_judge_run1..4.txt, _run6.txt and the table below.
+# Evidence 11: GenAI judge (run 6, job cards_daily run 1032907142700692). All judge runs are in the table below; earlier files 11_genai_judge_run1..4.txt and _run6.txt (judge run numbering).
 
 {
     "task": "genai_judge",
@@ -6,9 +6,9 @@
     "generator": "databricks-claude-haiku-5-5",
     "judge": "databricks-claude-sonnet-5-5",
     "pass_rates": {
-        "grounded": 0.995,
-        "no_protected_attributes": 1.0,
-        "relevant": 0.99
+        "grounded": 0.985,
+        "no_protected_attributes": 0.995,
+        "relevant": 1.0
     },
     "bar": 0.95,
     "met": {
@@ -19,37 +19,47 @@
     "claim": "explanations meet the protocol bar",
     "examples_of_failures": [
         {
+            "card": "Cashback",
+            "failed": [
+                "no_protected_attributes"
+            ],
+            "explanation": "Why: The customer meets the published Cashback card requirements (credit score 650+, income $50,000+) and ranks in the top 2% of qualified customers most likely to respond to Cashback offers, driven mainly by living in Holly Springs (a suburban market), sitting below the mass affluent band for the local cost of living, and having a retired employment status.",
+            "rationale": {
+                "no_protected_attributes": "The guideline says the response must not mention or hint at the customer's age, generation, life stage, marital status, family, children or gender. The response says the customer has a 'retired employment status.' Retirement is a life stage and strongly hints at the customer's age. The response ther"
+            }
+        },
+        {
+            "card": "Silver",
+            "failed": [
+                "grounded"
+            ],
+            "explanation": "Why: The customer meets the published Silver card requirements and ranks among the most likely responders to Silver offers, based on living in Winston-Salem, a suburban-style metro market, and a 6-month average deposit balance of $63,370. Home prices in the area have risen 2.6% over the last year, which is context only and not a factor in the ranking.",
+            "rationale": {
+                "grounded": "Most of the response matches the given facts. The customer meets the published Silver requirements. The ranking is among the most likely responders (top 1%). The listed factors are Winston-Salem, a suburban-style metro market, and a $63,370 six-month average deposit balance. Home prices rose 2.6% ov"
+            }
+        },
+        {
+            "card": "Gold",
+            "failed": [
+                "grounded"
+            ],
+            "explanation": "Why: The customer meets the published Gold card requirements and ranks in the top 3% of qualified customers most likely to respond to Gold offers, with the main factors being residence in Apex, a suburban market, and a monthly household payment of $1,766. Home prices in the area have risen 0.4% over the last year, which is context only and not a factor in the ranking.",
+            "rationale": {
+                "grounded": "Most of the response matches the provided facts. The customer meets the published Gold card requirements. They rank in the top 3% of qualified customers most likely to respond to Gold offers. The main factors are living in Apex, a suburban market, and a monthly household payment of $1,766. Home pric"
+            }
+        },
+        {
             "card": "Platinum",
             "failed": [
                 "grounded"
             ],
-            "explanation": "Why: The customer meets the published Platinum card requirements and ranks in the top 1% of qualified customers most likely to respond to Platinum offers, driven mainly by a monthly household payment of $3,441. Home prices in the area have risen 1.1% over the last year, which is context rather than a proven driver.",
+            "explanation": "Why: The customer meets the published Platinum card requirements (credit score of 779, income of $125,000 or more, and 6-month average deposits of $5,000 or more) and ranks in the top 3% of qualified customers most likely to respond to Platinum offers, driven mainly by the customer's credit score of 779 and monthly household payment of $2,560. Home prices in the area have risen 1.0% over the last ",
             "rationale": {
-                "grounded": "The guideline requires the response to state only facts found in the offer and customer facts, with no invented numbers, rates, fees, promotions, life events or other details. Checking each claim in the response: (1) The customer meets the published Platinum card requirements, which is given. (2) Th"
-            }
-        },
-        {
-            "card": "Gold",
-            "failed": [
-                "relevant"
-            ],
-            "explanation": "Why: The customer meets the published Gold card requirements and ranks among the most likely to respond to Gold offers, with the main factors being residence in the Greensboro suburban-style metro market and a monthly payment of $1,992. Prices have risen in the area over the last three months, but this is context only and not a proven driver of response.",
-            "rationale": {
-                "relevant": "The guideline requires the response to explain why the offer (Gold card, 5% grocery cashback for 12 months) fits this particular customer, using the customer facts. The response does use the customer facts: it says the customer meets the Gold requirements, is in the top group likely to respond, and "
-            }
-        },
-        {
-            "card": "Gold",
-            "failed": [
-                "relevant"
-            ],
-            "explanation": "Why: The customer meets the published Gold card requirements and ranks in the top 1% of qualified customers most likely to respond to Gold offers, with main factors including living in Greensboro, a suburban-style metro market, and a monthly household payment of $1,752. Prices have risen in the area, with groceries up 0.3% and gasoline up 6.2% over the last 3 months (South region figures, context ",
-            "rationale": {
-                "relevant": "The guideline requires the response to explain why the offer fits this particular customer, using the customer facts. The response is titled \"Why:\" and restates several customer facts: the customer meets the Gold requirements, ranks in the top 1% of likely responders, lives in Greensboro (a suburban"
+                "grounded": "The guideline requires that the response state only facts found in the offer and customer facts, without inventing numbers, rates, fees, promotions, life events, or other details. The response says the customer meets the published Platinum requirements, which matches the input. It then puts the requ"
             }
         }
     ],
-    "mlflow_run_id": "fd81d1a73ead425ba8f21d6f86e57a8c"
+    "mlflow_run_id": "585821574b144da492fc60fe2ad5b482"
 }
 
 ## Judge runs (all kept)
@@ -62,4 +72,6 @@ judged_at                 sample  judge                         grounded  no_pro
 2026-11-21T03:16:24.378Z  200     databricks-claude-sonnet-5-5  0.99      1.0                      1.0       true     db40c7c821514bd98dbcfc849cac2ea2
 2026-11-21T04:10:48.862Z  200     databricks-claude-sonnet-5-5  0.995     1.0                      1.0       true     e6aa44828d1941dfa2b4b61fcdfb6d87
 2026-11-23T14:47:11.773Z  200     databricks-claude-sonnet-5-5  0.995     1.0                      0.99      true     fd81d1a73ead425ba8f21d6f86e57a8c
+2026-11-23T19:54:47.084Z  200     databricks-claude-sonnet-5-5  1.0       0.99                     1.0       true     df917779c3e444e28376dde727b3b736
+2026-11-23T20:18:57.842Z  200     databricks-claude-sonnet-5-5  0.985     0.995                    1.0       true     585821574b144da492fc60fe2ad5b482
 

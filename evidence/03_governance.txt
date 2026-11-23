@@ -1,5 +1,5 @@
 # Evidence 03: Unity Catalog governance for c360_bank.cards
-# Captured 2026-11-23T14:48Z by tools/run_sql.py tools/queries/03_governance.sql
+# Captured 2026-11-23T20:19Z
 
 ## Policy functions
 routine_name           has_body  comment                                                                                                                                               
@@ -61,39 +61,43 @@ ordinal_position  column_name              data_type
 3                 card_product             STRING   
 4                 sent_date                DATE     
 5                 sent_month               DATE     
-6                 campaign_month           DOUBLE   
-7                 qualified                BOOLEAN  
-8                 accepted                 BOOLEAN  
-9                 city                     STRING   
-10                state                    STRING   
-11                zip_code                 STRING   
-12                campaign_region          STRING   
-13                market_type              STRING   
-14                low_cost_market          BOOLEAN  
-15                urban_suburban           BOOLEAN  
-16                mass_affluent            BOOLEAN  
-17                annual_income            LONG     
-18                credit_score             INT      
-19                monthly_household_pmt    DECIMAL  
-20                own_rent_home            STRING   
-21                employment_status        STRING   
-22                residence_year           INT      
-23                years_at_residence       INT      
-24                tenure_years             DECIMAL  
-25                preferred_channel        STRING   
-26                channel                  STRING   
-27                n_accounts               LONG     
-28                has_savings              BOOLEAN  
-29                has_money_market         BOOLEAN  
-30                avg6_total_balance       DECIMAL  
-31                food_at_home_3m_change   DOUBLE   
-32                gasoline_3m_change       DOUBLE   
-33                cpi_all_items_yoy        DOUBLE   
-34                used_vehicles_yoy        DOUBLE   
-35                new_vehicles_yoy         DOUBLE   
-36                gasoline_usd_per_gallon  DOUBLE   
-37                cpi_interpolated         BOOLEAN  
-38                house_price_yoy          DOUBLE   
+6                 campaign_month           INT      
+7                 campaign_year            INT      
+8                 drive                    INT      
+9                 prior_offers             INT      
+10                prior_same_tier_offers   INT      
+11                qualified                BOOLEAN  
+12                accepted                 BOOLEAN  
+13                city                     STRING   
+14                state                    STRING   
+15                zip_code                 STRING   
+16                campaign_region          STRING   
+17                market_type              STRING   
+18                low_cost_market          BOOLEAN  
+19                urban_suburban           BOOLEAN  
+20                mass_affluent            BOOLEAN  
+21                annual_income            LONG     
+22                credit_score             INT      
+23                monthly_household_pmt    DECIMAL  
+24                own_rent_home            STRING   
+25                employment_status        STRING   
+26                residence_year           INT      
+27                years_at_residence       INT      
+28                tenure_years             DECIMAL  
+29                preferred_channel        STRING   
+30                channel                  STRING   
+31                n_accounts               LONG     
+32                has_savings              BOOLEAN  
+33                has_money_market         BOOLEAN  
+34                avg6_total_balance       DECIMAL  
+35                food_at_home_3m_change   DOUBLE   
+36                gasoline_3m_change       DOUBLE   
+37                cpi_all_items_yoy        DOUBLE   
+38                used_vehicles_yoy        DOUBLE   
+39                new_vehicles_yoy         DOUBLE   
+40                gasoline_usd_per_gallon  DOUBLE   
+41                cpi_interpolated         BOOLEAN  
+42                house_price_yoy          DOUBLE   
 
 ## Protected columns present in the model view (expected 0)
 protected_columns

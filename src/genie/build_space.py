@@ -40,7 +40,7 @@ Definitions:
 - Tiers: Silver, Gold, Platinum, Cashback. The campaign window is November 2023 to October 2026 in three campaign years (year 1 November 2023 to October 2024, year 2 November 2024 to October 2025, year 3 November 2025 to October 2026) and 12 quarterly drives (drive 1 is November 2023 to January 2024; each year has drives November to January, February to April, May to July and August to October). Customers can receive several offers over the window, at most one per drive.
 - Generations: gen_z, millennial, gen_x, boomer, silent. Mass affluent is relative to local cost of living ($50,000 to $150,000 in lower-cost markets, $75,000 to $250,000 elsewhere).
 - Market types: urban_core, suburban, suburban_style_metro, exurban, fast_growing_mid_size, highway_corridor, coastal_resort, mountain_tourism. Filter with equality on these exact codes.
-- Join prices to v_cdo_summary on month and metro_area.
+- Join prices to v_cdo_summary on metro_area and the previous month (prices are known one month later). For price questions, group months into price bands rather than listing single months, because monthly cells are small.
 - Return rates as fractions rounded to 4 decimal places unless asked for a percentage.
 
 Cost of living: when asked whether prices drive acceptance, show the monthly figures side by side and describe what moves together. Say that the bank's evaluation protocol found the price data's contribution to targeting inconclusive (met in 2 of 5 test runs before the three-year rebuild; see the latest evaluation results), so this is an association, not a proven cause.
@@ -49,6 +49,14 @@ Fair lending: generation is shown for reporting and fairness monitoring only. Do
 """
 
 EXAMPLE_SQL = [
+    ("How did Cashback acceptance move with gasoline prices for non mass affluent Millennials and Gen X in suburban, exurban, suburban-style metro and fast-growing mid-size markets?",
+     f"""SELECT CASE WHEN p.gasoline_usd_per_gallon <= 3.00 THEN '1: $3.00 or less' WHEN p.gasoline_usd_per_gallon <= 3.25 THEN '2: $3.00 to $3.25' ELSE '3: above $3.25' END AS gasoline_band_prior_month,
+  SUM(s.qualified_targeted) AS qualified_targeted, SUM(s.new_cards) AS new_cards, ROUND(SUM(s.new_cards) / SUM(s.qualified_targeted), 4) AS penetration_rate
+FROM {FQ}.v_cdo_summary s
+JOIN {FQ}.v_price_trends p ON p.metro_area = s.metro_area AND p.month = add_months(s.month, -1)
+WHERE s.tier = 'Cashback' AND NOT s.mass_affluent AND s.generation IN ('millennial', 'gen_x')
+  AND s.market_type IN ('suburban', 'exurban', 'suburban_style_metro', 'fast_growing_mid_size')
+GROUP BY 1 ORDER BY 1"""),
     ("What is the Card Product Penetration Rate by tier?",
      f"""SELECT tier, SUM(qualified_targeted) AS qualified_targeted, SUM(new_cards) AS new_cards,
   ROUND(SUM(new_cards) / SUM(qualified_targeted), 4) AS penetration_rate
