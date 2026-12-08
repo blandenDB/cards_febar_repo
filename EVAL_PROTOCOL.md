@@ -115,7 +115,7 @@ A result below any bar means no claim for that question. The result is recorded 
 
 ### 2026-12-07: follow-up tests added after the run 7 results (run 7 results kept)
 
-- **Run 7 result (kept):** beats the vendor-style list (pooled 1.60x, 4 of 4 tiers); cost-of-living price claim not met (test ROC AUC 0.5532 with price features, 0.5558 without, -0.0026); 13 of 182 cohorts with enough volume meet the 10% growth rule. Evidence: `evidence/10_eval_protocol_run7_initial.txt`.
+- **Run 7 result (kept):** beats the vendor-style list (pooled 1.60x, 4 of 4 tiers); cost-of-living price claim not met (test ROC AUC 0.5532 with price features, 0.5558 without, -0.0026); 13 of 182 cohorts with enough volume meet the 10% growth rule. Evidence: `evidence/archive/10_eval_protocol_run7_initial.txt`.
 - **Follow-up 1, cohort growth at 5% (author's choice, added after the result):** with acceptance now around a 3% baseline, a 5% yearly growth bar is also reported: 2025 vs 2024 above 5% and January to October 2026 vs January to October 2025 above 5%, at least 200 qualified offers in each period. The 10% result is still reported next to it.
 - **Follow-up 2, cash-flow strain claim (author's choice, added after the result; replaces the price claim as the headline cost-of-living test, and the price result stays reported):**
   - **Model test:** train the same model without the two cash-flow features (months in a row of negative checking net flow, last month's checking net flow). Claim "cash-flow strain improves targeting" only if the pooled test-set ROC AUC with them is at least 0.01 higher than without (the section 7 bar).

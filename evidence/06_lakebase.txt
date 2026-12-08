@@ -1,78 +1,14 @@
 # Evidence 06: Lakebase serving (project cards-lakebase, database cards)
-# Job cards_daily run 620574022737457; captured 2026-12-07T22:48Z. Run 7: refresh_synced_tables first drops the select-star summary views (app.city_summary, app.cohort_growth) so changed columns can sync; postgres_setup recreates them.
+# Job cards_daily run 620574022737457; captured 2026-12-08T14:16Z. Run 7: refresh_synced_tables first drops the select-star summary views (app.city_summary, app.cohort_growth) so changed columns can sync; postgres_setup recreates them.
 
 ## refresh_synced_tables
-{
-  "step": "refresh_synced_tables",
-  "status": "ok",
-  "views_dropped": [
-    "app.city_summary",
-    "app.cohort_growth"
-  ],
-  "tables": {
-    "pg_target_list": {
-      "update": "COMPLETED",
-      "synced_table_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE"
-    },
-    "pg_campaign_roster": {
-      "update": "COMPLETED",
-      "synced_table_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE"
-    },
-    "pg_selection_mix": {
-      "update": "COMPLETED",
-      "synced_table_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE"
-    },
-    "pg_city_summary": {
-      "update": "COMPLETED",
-      "synced_table_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE"
-    },
-    "pg_cohort_growth_yearly": {
-      "update": "COMPLETED",
-      "synced_table_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE"
-    }
-  }
-}
+{"step": "refresh_synced_tables", "status": "ok", "views_dropped": ["app.city_summary", "app.cohort_growth"], "tables": {"pg_target_list": {"update": "COMPLETED", "synced_table_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE"}, "pg_campaign_roster": {"update": "COMPLETED", "synced_table_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE"}, "pg_selection_mix": {"update": "COMPLETED", "synced_table_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE"}, "pg_city_summary": {"update": "COMPLETED", "synced_table_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE"}, "pg_cohort_growth_yearly": {"update": "COMPLETED", "synced_table_state": "SYNCED_TABLE_ONLINE_NO_PENDING_UPDATE"}}}
 
 ## postgres_setup
-{
-  "task": "postgres_setup",
-  "status": "ok",
-  "app_role_granted": true,
-  "checks": {
-    "synced_targets_total": 107555,
-    "synced_regions": "Charlotte,Coast,Mountains,SC Midlands and Upstate,Triad,Triangle",
-    "roster_reviewer": {
-      "targets": 74627,
-      "regions": "Triad,Triangle",
-      "city_summary_rows": 599073
-    },
-    "not_in_roster": {
-      "targets": 0,
-      "regions": null,
-      "city_summary_rows": 0
-    },
-    "no_identity_set": {
-      "targets": 0,
-      "regions": null,
-      "city_summary_rows": 0
-    },
-    "synced_table_direct_access": "denied",
-    "review_insert_own_region": "allowed",
-    "review_insert_other_region": "rejected by row-level security"
-  }
-}
+{"task": "postgres_setup", "status": "ok", "app_role_granted": true, "checks": {"synced_targets_total": 107555, "synced_regions": "Charlotte,Coast,Mountains,SC Midlands and Upstate,Triad,Triangle", "roster_reviewer": {"targets": 74627, "regions": "Triad,Triangle", "city_summary_rows": 599073}, "not_in_roster": {"targets": 0, "regions": null, "city_summary_rows": 0}, "no_identity_set": {"targets": 0, "regions": null, "city_summary_rows": 0}, "synced_table_direct_access": "denied", "review_insert_own_region": "allowed", "review_insert_other_region": "rejected by row-level security"}}
 
 ## reviews_back
-{
-  "task": "reviews_to_uc",
-  "status": "ok",
-  "lakebase_rows": 4,
-  "uc_rows_before": 3,
-  "uc_rows_after": 4,
-  "decisions": {
-    "exclude": 4
-  }
-}
+{"task": "reviews_to_uc", "status": "ok", "lakebase_rows": 4, "uc_rows_before": 3, "uc_rows_after": 4, "decisions": {"exclude": 4}}
 
 ## Serving copies in Unity Catalog (sources of the synced tables)
 t                        n     

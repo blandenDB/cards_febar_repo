@@ -1,5 +1,5 @@
 # Evidence 03: Unity Catalog governance for c360_bank.cards
-# Captured 2026-12-07T22:48Z (run 7)
+# Captured 2026-12-08T14:16Z (run 7)
 
 ## Policy functions
 routine_name           has_body  comment                                                                                                                                               

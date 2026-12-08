@@ -14,8 +14,10 @@ SELECT 'silver_macro_monthly', count(*) FROM c360_bank.cards.silver_macro_monthl
 SELECT 'gold_features', count(*) FROM c360_bank.cards.gold_features UNION ALL
 SELECT 'gold_penetration_by_tier', count(*) FROM c360_bank.cards.gold_penetration_by_tier UNION ALL
 SELECT 'gold_cohort_growth', count(*) FROM c360_bank.cards.gold_cohort_growth;
--- title: Solicitation files landed (resent June 2025 file present; March 2026 not yet arrived)
-SELECT regexp_extract(_source_file, '([^/]+)$', 1) file, count(*) rows FROM c360_bank.cards.bronze_crm_solicitations GROUP BY 1 ORDER BY 1;
+-- title: Solicitation files landed: count, first and last month, the resent June 2025 file and the late March 2026 file
+WITH f AS (SELECT regexp_extract(_source_file, '([^/]+)$', 1) file, count(*) rows FROM c360_bank.cards.bronze_crm_solicitations GROUP BY 1)
+SELECT count(*) files, sum(rows) rows, min(file) first_file, max(CASE WHEN file NOT LIKE '%resend%' THEN file END) last_file,
+  max(CASE WHEN file LIKE '%202506_resend%' THEN rows END) resent_202506_rows, max(CASE WHEN file = 'crm_solicitations_202603.csv' THEN rows END) late_202603_rows FROM f;
 -- title: Duplicates removed from the resent file
 SELECT count(*) solicitations_received_twice, sum(copies_received) - count(*) duplicate_rows_dropped FROM c360_bank.cards.silver_solicitations WHERE copies_received > 1;
 -- title: Quarantine by rule

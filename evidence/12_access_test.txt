@@ -1,5 +1,5 @@
 # Evidence 12: access test with a real non-admin identity
-# Captured 2026-12-07T22:50:24Z by tools/access_test.py. Synthetic data; user identities redacted.
+# Captured 2026-12-08T14:17:57Z by tools/access_test.py. Synthetic data; user identities redacted.
 
 Principal: service principal 'cards-access-tester' (application ID 77758809-8131-4dd9-8d5d-6ffc54d4548a); workspace admin: False; workspace entitlements: ['databricks-sql-access']
 UC grants: USE CATALOG c360_bank, USE SCHEMA cards, SELECT on silver_customer_identifiers, v_model_features, v_fairness_features, v_cdo_summary, v_cohort_growth, v_cash_flow_strain, v_price_trends, v_review_summary, gold_target_scores. SQL warehouse: CAN_USE.

@@ -1,5 +1,5 @@
 # Evidence 02: Lakeflow pipeline cards_pipeline (run 7 data)
-# Full refresh update a7997ee6-4ffe-4d27-ab63-a3f3cd7687a9, then job cards_daily run 620574022737457 (land_files landed the late file, pipeline refresh); captured 2026-12-07T22:48Z
+# Full refresh update a7997ee6-4ffe-4d27-ab63-a3f3cd7687a9, then job cards_daily run 620574022737457 (land_files landed the late file, pipeline refresh); captured 2026-12-08T14:16Z
 
 ## Row counts by layer
 t                                n       
@@ -20,68 +20,10 @@ gold_features                    5127116
 gold_penetration_by_tier         599073  
 gold_cohort_growth               351     
 
-## Solicitation files landed (resent June 2025 file present; March 2026 not yet arrived)
-file                                 rows  
------------------------------------  ------
-crm_solicitations_202201.csv         104649
-crm_solicitations_202202.csv         104422
-crm_solicitations_202203.csv         104452
-crm_solicitations_202204.csv         102262
-crm_solicitations_202205.csv         102357
-crm_solicitations_202206.csv         102105
-crm_solicitations_202207.csv         99997 
-crm_solicitations_202208.csv         100177
-crm_solicitations_202209.csv         100136
-crm_solicitations_202210.csv         97743 
-crm_solicitations_202211.csv         97576 
-crm_solicitations_202212.csv         98220 
-crm_solicitations_202301.csv         95827 
-crm_solicitations_202302.csv         95516 
-crm_solicitations_202303.csv         96076 
-crm_solicitations_202304.csv         93424 
-crm_solicitations_202305.csv         93794 
-crm_solicitations_202306.csv         93966 
-crm_solicitations_202307.csv         91678 
-crm_solicitations_202308.csv         91875 
-crm_solicitations_202309.csv         92110 
-crm_solicitations_202310.csv         89998 
-crm_solicitations_202311.csv         89865 
-crm_solicitations_202312.csv         89916 
-crm_solicitations_202401.csv         87898 
-crm_solicitations_202402.csv         87975 
-crm_solicitations_202403.csv         88386 
-crm_solicitations_202404.csv         86124 
-crm_solicitations_202405.csv         86818 
-crm_solicitations_202406.csv         85910 
-crm_solicitations_202407.csv         84741 
-crm_solicitations_202408.csv         84411 
-crm_solicitations_202409.csv         84472 
-crm_solicitations_202410.csv         82540 
-crm_solicitations_202411.csv         82872 
-crm_solicitations_202412.csv         82976 
-crm_solicitations_202501.csv         80952 
-crm_solicitations_202502.csv         80919 
-crm_solicitations_202503.csv         81724 
-crm_solicitations_202504.csv         79520 
-crm_solicitations_202505.csv         79318 
-crm_solicitations_202506.csv         80135 
-crm_solicitations_202506_resend.csv  80135 
-crm_solicitations_202507.csv         78449 
-crm_solicitations_202508.csv         78128 
-crm_solicitations_202509.csv         78002 
-crm_solicitations_202510.csv         76371 
-crm_solicitations_202511.csv         76493 
-crm_solicitations_202512.csv         76944 
-crm_solicitations_202601.csv         74974 
-crm_solicitations_202602.csv         75430 
-crm_solicitations_202603.csv         75283 
-crm_solicitations_202604.csv         73586 
-crm_solicitations_202605.csv         74081 
-crm_solicitations_202606.csv         73960 
-crm_solicitations_202607.csv         72508 
-crm_solicitations_202608.csv         72501 
-crm_solicitations_202609.csv         72774 
-crm_solicitations_202610.csv         213499
+## Solicitation files landed: count, first and last month, the resent June 2025 file and the late March 2026 file
+files  rows     first_file                    last_file                     resent_202506_rows  late_202603_rows
+-----  -------  ----------------------------  ----------------------------  ------------------  ----------------
+59     5258950  crm_solicitations_202201.csv  crm_solicitations_202610.csv  80135               75283           
 
 ## Duplicates removed from the resent file
 solicitations_received_twice  duplicate_rows_dropped
@@ -152,7 +94,7 @@ planted_unmapped_xref  quarantined_unmapped_xref_customers  planted_bad_credit_s
 3789                   3777                                 40                         40                     5127116                5127116                 5127116             
 
 
-## Cost-of-living cohort (run 7): Gold groceries qualified acceptance by cash-flow strain (months in a row of negative checking net flow at the prior month-end) and year; Millennial and Gen X, medium and high income, Prime and Near Prime, Suburban / Urban-Suburban / Small City
+## Cost-of-living cohort (run 7: Millennial and Gen X, medium and high income, Prime and Near Prime, Suburban / Urban-Suburban / Small City): Gold qualified acceptance by months of negative checking net flow and year
 year  strain_months  n      acceptance
 ----  -------------  -----  ----------
 2022  0              45436  0.034     
@@ -224,7 +166,7 @@ SIL_BT6     2024  54281   0.0429
 SIL_BT6     2025  46854   0.045     
 SIL_BT6     2026  40551   0.0484    
 
-## Gold groceries, 3 months of strain, 2026: qualified acceptance by geo designation (Millennial and Gen X, medium and high income, Prime and Near Prime)
+## Gold groceries, 3 months of strain, 2026, same groups: acceptance by geo designation
 geo_designation  n     acceptance
 ---------------  ----  ----------
 College Town     8     0.0       
@@ -243,27 +185,8 @@ Gold          1022797  0.03
 Platinum      210701   0.035     
 Silver        713483   0.03      
 
-## Offers per customer
-offer_number  offers  acceptance
-------------  ------  ----------
-1             376229  0.0329    
-2             360468  0.0323    
-3             345538  0.0339    
-4             330644  0.0327    
-5             316778  0.0338    
-6             303178  0.032     
-7             290626  0.0338    
-8             278019  0.0334    
-9             266072  0.0338    
-10            254516  0.0336    
-11            243482  0.0345    
-12            232703  0.0332    
-13            222668  0.0334    
-14            213024  0.0332    
-15            203764  0.0356    
-16            194385  0.0336    
-17            185833  0.0341    
-18            177599  0.0334    
-19            169800  0.0363    
-20            161790  0.0335    
+## Offers per customer (one per drive until a card is accepted)
+customers  offers   offers_per_customer  max_offers
+---------  -------  -------------------  ----------
+376229     5127116  13.6                 20        
 

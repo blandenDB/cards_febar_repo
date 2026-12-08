@@ -1,5 +1,5 @@
 # Evidence 13: fairness monitor (run 7)
-# Job cards_daily run 620574022737457, task train_and_score; captured 2026-12-07T22:48Z
+# Job cards_daily run 620574022737457, task train_and_score; captured 2026-12-08T14:16Z
 
 ## Fairness monitor (section 9): share of test-set qualified customers selected into the top 20%, by protected group
 attribute       group_value  n_test_qualified  selected_top20  selection_share  adverse_impact_ratio  flag_below_0_8  evaluated_at            
