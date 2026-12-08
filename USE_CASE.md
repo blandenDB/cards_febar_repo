@@ -47,7 +47,7 @@ Illustrative, on synthetic data. Every number carries its assumption.
 | Vendor fee | about $1.2M a year [ASSUMPTION] | run alongside the vendor for one campaign cycle and compare; retire it only if the in-house targets win | [ASSUMPTION] in-house model beats the vendor's targets on the out-of-time test | up to about $1.2M a year, after the parallel cycle |
 | Data team time on vendor inputs | about 7,500 hours a year [ASSUMPTION] | down 70% | [ASSUMPTION] pipeline replaces manual pulls and validation | about 5,000 hours a year returned to analysis (capacity, not cash) |
 
-The 6-month win: the bank finds the cohorts under cash-flow strain and the cohorts whose acceptance is consistently growing above 5% a year, and shows its targets convert better than the vendor's, worth about $7M a year more toward expansion [ASSUMPTION]. The test also compares the model with and without the cash-flow and public price data, so the cost-of-living story is measured, not asserted. Stop if the in-house targets cannot beat the vendor-style baseline on held-out months (rules set in `EVAL_PROTOCOL.md` before any results).
+The 6-month win: the bank finds the cohorts under cash-flow strain and those consistently growing above 5% a year, and shows its targets convert better than the vendor's, worth about $7M a year more toward expansion [ASSUMPTION]. The test also compares the model with and without the cash-flow and public price data, so the cost-of-living story is measured, not asserted. Stop if the in-house targets cannot beat the vendor-style baseline on held-out months (rules set in `EVAL_PROTOCOL.md` before any results).
 
 ## 7. The data
 
