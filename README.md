@@ -19,19 +19,22 @@ One job, `cards_daily`, runs all 12 tasks in order after the 12:01 am file drop 
 
 ## Results (judged by `EVAL_PROTOCOL.md`, committed before any data or results)
 
-Run 6 is the current design: 36 months (November 2023 to October 2026) in 12 quarterly drives, 1 to 4 offers per customer, the model trained on years 1 and 2 and tested on year 3 for customers it never saw. Runs 1 to 5 used a 24-month window with one offer per customer; all are kept.
+Run 7 is the current design: an updated synthetic profile and monthly deposit history (381,230 customers), offers from January 2022 to October 2026 in 20 calendar-quarter drives (one per drive until a card is accepted), no deposit minimum for any card, a baseline acceptance of about 3%, and one planted cost-of-living pattern (see `DATA_DESIGN.md`). The model is trained on 2022 to 2025 and tested on January to October 2026 for customers it never saw. Runs 1 to 6 are kept.
 
-| Question | Run 6 | Across runs | Verdict |
+| Question | Run 7 | Across runs | Verdict |
 |---|---|---|---|
-| Do in-house targets beat a vendor-style rule list? (bar 1.2x, 3 of 4 tiers) | 1.79x, all four tiers (top 20%: 10.3% vs 5.7%) | 1.56x to 2.47x in all six runs | Met in every run |
-| Does public cost-of-living data improve targeting? (bar +0.01 ROC AUC) | -0.0025 | Met in 2 of 6 runs | Not shown. The gasoline effect is clear for its segment (below), but too small a share of offers to move the overall score |
-| Which cohorts grow above 10% a year in both year 2 vs year 1 and year 3 vs year 2? | 6 cohorts, 5 of them mass affluent Millennials and Gen X (for example suburban Millennials on Gold: 11.0%, 13.0%, 18.2%) | Run 5 had 1 on the 24-month design | Met |
-| Are the explanations grounded, free of protected attributes and relevant? (bar 95% each) | Met (every judge run kept) | Met since the fourth judge run | Met |
-| Fairness monitor (adverse impact ratio, flag below 0.8) | Silent 0.08, Boomers 0.21, widowed 0.56, Gen Z 0.63, Gen X 0.72 | Similar in every run | Flagged and shown on the review screen; not adjusted by age |
+| Do in-house targets beat a vendor-style rule list? (bar 1.2x, 3 of 4 tiers) | 1.60x, all four tiers (top 20%: 5.0% vs 3.1%) | 1.56x to 2.47x in all seven runs | Met in every run |
+| Does public price data improve targeting? (bar +0.01 ROC AUC) | -0.0026 | Met in 2 of 7 runs | Not shown |
+| Follow-up added after the run 7 result: does checking cash-flow strain improve targeting? (bar +0.01 ROC AUC) | +0.0068 | Run 7 only | Not met (positive, below the bar) |
+| Follow-up added after the run 7 result: do suburban middle class households (Millennials and Gen X, medium and high income, Suburban, Urban/Suburban, Small City) accept Gold groceries more after 3 months of negative checking net flow? (bar 1.5x the 0-month rate in 2026) | 2.45x (7.6% vs 3.1%) | Run 7 only | Met. The pattern is planted in the synthetic data; this shows it reaches the governed tables |
+| Which cohorts grow above 10% a year in both 2025 vs 2024 and January to October 2026 vs 2025? | 13 of 182 cohorts with enough volume, mostly small baseline cohorts | Run 6: 6 on its own design | Met for 13, not the planted cohort |
+| Follow-up added after the run 7 result: the same at 5% | 16 cohorts | Run 7 only | Met for 16, not the planted cohort |
+| Are the explanations grounded, free of protected attributes and relevant? (bar 95% each) | 100%, 100%, 99.5% | Met since the fourth judge run | Met |
+| Fairness monitor (adverse impact ratio, flag below 0.8) | Boomers 0.22, Silent 0.23, Gen X 0.67, widowed 0.80 | Age skew in every run, strongest in run 7 | Flagged and shown on the review screen; not adjusted by age. The planted pattern is age-defined, and the model reaches it through cash flow, income and place |
 
-What the data shows directly (pipeline and Genie, not a model claim): Cashback acceptance for non mass affluent Millennials and Gen X in suburban, exurban, suburban-style metro and fast-growing mid-size markets is 5.6% when the previous month's gasoline price was $3.00 or less, 13.7% at $3.00 to $3.25 and 23.1% above $3.25 (`evidence/02_pipeline.txt`, `evidence/07_genie.txt`).
+What the data shows directly (pipeline and Genie, not a model claim): for suburban middle class households, Gold groceries acceptance rises with months of negative checking net flow, highest at 3 months, and rises each year; for everyone else it stays near 3% whatever the strain (`evidence/02_pipeline.txt`, `evidence/10_eval_protocol.txt`).
 
-Every run and every change is kept: `evidence/*_run1..4.txt`, `evidence/*_final_before_715.txt`, the dated change notes in `EVAL_PROTOCOL.md`, git history and `BUILD_LOG.md`.
+Every run and every change is kept: `evidence/*_run1..4.txt`, `evidence/*_run6.txt`, `evidence/10_eval_protocol_run7_initial.txt`, `evidence/*_final_before_715.txt`, the dated change notes in `EVAL_PROTOCOL.md`, git history and `BUILD_LOG.md`.
 
 ## Data
 

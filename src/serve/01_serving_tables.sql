@@ -54,15 +54,17 @@ FROM g;
 CREATE OR REPLACE TABLE c360_bank.cards.serving_city_summary
 COMMENT 'Totals only: new cards (accepted offers from qualified customers) and qualified targets by month, city, tier and cohort, for the app'
 TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')
-AS SELECT concat(CAST(month AS STRING), '|', city, '|', tier, '|', generation, '|', CAST(mass_affluent AS STRING)) AS summary_id,
-          month, city, market_type, tier, generation AS cohort_generation, mass_affluent,
+AS SELECT concat_ws('|', CAST(month AS STRING), city, tier, generation, income_band, credit_tier, CAST(mass_affluent AS STRING),
+                    cash_flow_strain_months, CAST(moved_since_2020 AS STRING)) AS summary_id,
+          month, city, market_type, geo_designation, tier, generation AS cohort_generation, income_band, credit_tier, mass_affluent,
+          cash_flow_strain_months, moved_since_2020,
           targeted, qualified_targeted, accepted_qualified AS new_cards, accepted_qualified
    FROM c360_bank.cards.gold_penetration_by_tier;
 
 CREATE OR REPLACE TABLE c360_bank.cards.serving_cohort_growth
 COMMENT 'Totals only: cohort growth with the above-10% flag (from gold_cohort_growth), for the app'
 TBLPROPERTIES ('delta.enableChangeDataFeed' = 'true')
-AS SELECT concat(generation, '|', market_type, '|', CAST(mass_affluent AS STRING), '|', tier) AS cohort_id, *
+AS SELECT concat_ws('|', generation, geo_designation, income_band, tier) AS cohort_id, *
    FROM c360_bank.cards.gold_cohort_growth;
 
 ALTER TABLE c360_bank.cards.serving_target_list SET TAGS ('cards_sensitivity' = 'serving_copy_owner_only');

@@ -19,7 +19,7 @@ from databricks.sdk.service.iam import AccessControlRequest, PermissionLevel
 FQ = "c360_bank.cards"
 SP_NAME = "cards-access-tester"
 EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@databricks\.com")
-GRANTED = ["silver_customer_identifiers", "v_model_features", "v_fairness_features", "v_cdo_summary", "v_cohort_growth",
+GRANTED = ["silver_customer_identifiers", "v_model_features", "v_fairness_features", "v_cdo_summary", "v_cohort_growth", "v_cash_flow_strain",
            "v_price_trends", "v_review_summary"]
 OPTIONAL = ["gold_target_scores"]  # added once the ML stage exists
 

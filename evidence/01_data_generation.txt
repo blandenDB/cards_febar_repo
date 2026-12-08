@@ -1,54 +1,46 @@
-# Evidence 01: synthetic data generation (run 6: 36 months, 12 quarterly drives, multiple offers, gasoline rule)
-# Job cards_setup, 2026-11-23T20:19Z
+# Evidence 01: synthetic data generation (run 7: authored synthetic profile and monthly deposit history, offers January 2022 to October 2026, 20 calendar-quarter drives)
+# Job cards_setup run 757643433972605, task generate; captured 2026-12-07T22:48Z
 
 {
-  "source_customers": 175885,
-  "adjusted_winston_salem": 81,
-  "added_customers": {
-    "gold_segment_boost": 1491,
-    "gold_suburb": 1300,
-    "greensboro_homeowner_gold_fit": 300,
-    "greensboro_homeowner_mixed": 700,
-    "high_payer": 300,
-    "platinum_bt": 2159
-  },
-  "total_customers": 182135,
-  "acceptance_rate_overall": 0.0599,
+  "source_customers": 381230,
+  "chapel_hill_payments_blanked": 6379,
+  "source_monthly_rows": 23857682,
+  "acceptance_rate_overall": 0.0335,
   "offers_per_customer": {
-    "1": 61488,
-    "2": 78920,
-    "3": 36402,
-    "4": 5325
+    "count": 380044,
+    "mean": 13,
+    "std": 6,
+    "min": 1,
+    "25%": 7,
+    "50%": 16,
+    "75%": 20,
+    "max": 20
   },
-  "accounts": 240280,
-  "balance_rows": 7066424,
-  "balance_months": 42,
-  "solicitations": 349834,
-  "customers_with_offers": 182135,
-  "solicitation_files": 36,
+  "accounts": 640514,
+  "balance_rows": 22900875,
+  "balance_months": 70,
+  "solicitations": 5178815,
+  "customers_with_offers": 380044,
+  "solicitation_files": 58,
   "late_file_held_back": "crm_solicitations_202603.csv",
-  "late_file_rows": 11398,
-  "resend_file_duplicate_rows": 9539,
-  "xref_unmapped_customers": 1771,
+  "late_file_rows": 75283,
+  "resend_file_duplicate_rows": 80135,
+  "xref_unmapped_customers": 3789,
   "bad_credit_scores": 40,
-  "qualified_solicitations": 153369,
-  "qualified_acceptance_rate": 0.0615,
-  "segment_offers": {
-    "seg_platinum_bt": 6133,
-    "seg_gold": 6194,
-    "seg_silver": 270,
-    "seg_gasoline": 2857,
-    "repeat_same_tier": 76573
-  },
+  "qualified_solicitations": 4077699,
+  "qualified_acceptance_rate": 0.0342,
+  "cohort_offers": 1253433,
   "acceptance_by_year": {
-    "1": 0.0609,
-    "2": 0.0587,
-    "3": 0.0601
+    "2022": 0.0329,
+    "2023": 0.0333,
+    "2024": 0.0338,
+    "2025": 0.0338,
+    "2026": 0.0341
   },
   "acceptance_by_card_qualified": {
-    "Silver": 0.0559,
-    "Gold": 0.0624,
-    "Platinum": 0.0857,
-    "Cashback": 0.0619
+    "Silver": 0.0337,
+    "Gold": 0.0352,
+    "Platinum": 0.0345,
+    "Cashback": 0.0335
   }
 }

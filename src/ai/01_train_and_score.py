@@ -1,8 +1,8 @@
 """Acceptance model per offer, evaluated by EVAL_PROTOCOL.md, then scoring of the next campaign.
 
 1. Reads v_model_features (no protected attributes). Split (protocol section 2): a fixed hash of
-   customer_id puts 80% of customers in train; train = train customers x campaign months 1-18,
-   test = other customers x months 19-24. Only qualified solicitations are used.
+   customer_id puts 80% of customers in train; train = train customers x campaign months 1-48
+   (2022-2025), test = other customers x months 49-58 (January-October 2026). Only qualified solicitations are used.
 2. Per offer, trains a gradient-boosted classifier with and without public price features, and
    scores the vendor-style baseline (standardized income + credit score + 6-month balance).
 3. Measures (sections 6, 7): top-20% acceptance per tier and pooled, versus the baseline;
@@ -29,15 +29,18 @@ OFFERS = ["SIL_BT6", "GLD_GROC5", "PLT_BT12", "PLT_TE5", "CB_ALL3"]
 TIERS = ["Silver", "Gold", "Platinum", "Cashback"]
 NUM = ["annual_income", "credit_score", "monthly_household_pmt", "residence_year", "years_at_residence", "tenure_years",
        "n_accounts", "has_savings", "has_money_market", "avg6_total_balance", "mass_affluent", "urban_suburban",
-       "low_cost_market", "prior_offers", "prior_same_tier_offers"]  # month of year removed before run 2; offer history added before run 6
+       "low_cost_market", "prior_offers", "prior_same_tier_offers",   # month of year removed before run 2; offer history added before run 6
+       "neg_net_flow_run_prior", "checking_net_flow_prior"]            # checking cash flow at the prior month-end added before run 7
+CASH_FLOW = ["neg_net_flow_run_prior", "checking_net_flow_prior"]   # follow-up 2 (added after the run 7 result)
 MACRO = ["food_at_home_3m_change", "gasoline_3m_change", "cpi_all_items_yoy", "used_vehicles_yoy", "new_vehicles_yoy",
          "gasoline_usd_per_gallon", "house_price_yoy"]
-CAT = ["city", "market_type", "own_rent_home", "employment_status", "preferred_channel", "campaign_region"]
+CAT = ["city", "market_type", "geo_designation", "own_rent_home", "employment_status", "preferred_channel", "campaign_region"]
 PROTECTED = {"age", "age_at_solicitation", "generation", "marital_status", "gender", "date_of_birth"}
 REASON_GROUPS = {
     "credit_score": ["credit_score"], "annual_income": ["annual_income"], "avg6_total_balance": ["avg6_total_balance"],
     "monthly_household_pmt": ["monthly_household_pmt"], "cost_of_living": ["food_at_home_3m_change", "gasoline_3m_change"],
-    "house_prices": ["house_price_yoy"], "city": ["city", "campaign_region", "market_type"], "mass_affluent": ["mass_affluent"],
+    "house_prices": ["house_price_yoy"], "city": ["city", "campaign_region", "market_type", "geo_designation"], "mass_affluent": ["mass_affluent"],
+    "cash_flow": ["neg_net_flow_run_prior", "checking_net_flow_prior"],
     "accounts": ["n_accounts", "has_savings", "has_money_market"], "home": ["own_rent_home", "years_at_residence", "residence_year"],
     "employment": ["employment_status"], "tenure": ["tenure_years"], "offer_history": ["prior_offers", "prior_same_tier_offers"],
 }
@@ -109,6 +112,8 @@ def fact(group, r):
         "employment": f"employment status {r.employment_status.replace('_', ' ')}",
         "tenure": f"customer for {r.tenure_years:.0f} year(s)",
         "offer_history": f"{int(r.prior_offers)} earlier card offer(s), {int(r.prior_same_tier_offers)} of them for this card",
+        "cash_flow": (f"checking outflows have exceeded inflows for {int(r.neg_net_flow_run_prior)} month(s) in a row"
+                      if r.neg_net_flow_run_prior > 0 else "checking inflows covered outflows last month"),
     }[group]
 
 
@@ -122,27 +127,28 @@ def main(a):
     df["accepted"] = df["accepted"].astype(int)
     h = pd.util.hash_pandas_object(df["customer_id"], index=False).values % 10
     df["is_train_customer"] = h < 8
-    train = df[df.is_train_customer & (df.campaign_month <= 24)]   # Y1 and Y2 (run 6 protocol)
-    test = df[~df.is_train_customer & (df.campaign_month >= 25)].copy()  # Y3
+    train = df[df.is_train_customer & (df.campaign_month <= 48)]   # 2022-2025 (run 7 protocol)
+    test = df[~df.is_train_customer & (df.campaign_month >= 49)].copy()  # January-October 2026
     Xtr, cats = prep(train)
     Xte, _ = prep(test, cats)
     full_feats, base_feats = NUM + MACRO + CAT, NUM + CAT
+    no_cf_feats = [f for f in full_feats if f not in CASH_FLOW]
     # Vendor-style rule baseline (section 5), standardized on training data
     for c in ["annual_income", "credit_score", "avg6_total_balance"]:
         mu, sd = train[c].astype(float).mean(), train[c].astype(float).std()
         test[f"z_{c}"] = (test[c].astype(float) - mu) / sd
     test["baseline"] = test[["z_annual_income", "z_credit_score", "z_avg6_total_balance"]].sum(axis=1)
-    test["model"], test["model_no_macro"] = np.nan, np.nan
+    test["model"], test["model_no_macro"], test["model_no_cash_flow"] = np.nan, np.nan, np.nan
     auc = {}
     with mlflow.start_run(run_name="eval_protocol") as run:
         mlflow.log_params({"train_rows": len(train), "test_rows": len(test), "features": ",".join(full_feats),
-                           "split": "hash(customer_id)%10<8 train; train months 1-24 (Y1, Y2); test months 25-36 (Y3)"})
+                           "split": "hash(customer_id)%10<8 train; train months 1-48 (2022-2025); test months 49-58 (Jan-Oct 2026)"})
         for o in OFFERS:
             tr, te = train.offer_code == o, test.offer_code == o
-            for name, feats in (("model", full_feats), ("model_no_macro", base_feats)):
+            for name, feats in (("model", full_feats), ("model_no_macro", base_feats), ("model_no_cash_flow", no_cf_feats)):
                 m = model(feats).fit(Xtr.loc[tr, feats], train.loc[tr, "accepted"])
                 test.loc[te, name] = m.predict_proba(Xte.loc[te, feats])[:, 1]
-            auc[o] = {k: round(float(roc_auc_score(test.loc[te, "accepted"], test.loc[te, k])), 4) for k in ("model", "model_no_macro", "baseline")}
+            auc[o] = {k: round(float(roc_auc_score(test.loc[te, "accepted"], test.loc[te, k])), 4) for k in ("model", "model_no_macro", "model_no_cash_flow", "baseline")}
             auc[o]["n_test"], auc[o]["accepts_test"] = int(te.sum()), int(test.loc[te, "accepted"].sum())
             mlflow.log_metrics({f"auc_{o}": auc[o]["model"], f"auc_no_macro_{o}": auc[o]["model_no_macro"]})
         # Top-20% acceptance by tier and pooled (section 6)
@@ -166,15 +172,18 @@ def main(a):
         tiers_ok = sum(1 for r in rows if r["ratio_vs_baseline"] and r["ratio_vs_baseline"] >= 1.0)
         auc_with = float(roc_auc_score(test.accepted, test.model))
         auc_without = float(roc_auc_score(test.accepted, test.model_no_macro))
+        auc_without_cf = float(roc_auc_score(test.accepted, test.model_no_cash_flow))
         claims = {
             "beats_vendor_style_list": bool(pooled_ratio >= 1.2 and tiers_ok >= 3),
             "cost_of_living_improves_targeting": bool(auc_with - auc_without >= 0.01),
+            "cash_flow_strain_improves_targeting": bool(auc_with - auc_without_cf >= 0.01),   # follow-up 2
         }
         mlflow.log_metrics({"pooled_top20_ratio": pooled_ratio, "auc_pooled": auc_with, "auc_pooled_no_macro": auc_without})
         ev = pd.DataFrame(rows)
         ev["pooled_model_top20_rate"], ev["pooled_baseline_top20_rate"], ev["pooled_ratio"] = round(pooled_model, 4), round(pooled_base, 4), round(pooled_ratio, 3)
         ev["tiers_at_or_above_baseline"], ev["auc_pooled"], ev["auc_pooled_no_macro"] = tiers_ok, round(auc_with, 4), round(auc_without, 4)
         ev["claim_beats_vendor_style_list"], ev["claim_cost_of_living"] = claims["beats_vendor_style_list"], claims["cost_of_living_improves_targeting"]
+        ev["auc_pooled_no_cash_flow"], ev["claim_cash_flow_strain"] = round(auc_without_cf, 4), claims["cash_flow_strain_improves_targeting"]
         ev["mlflow_run_id"] = run.info.run_id
         spark.createDataFrame(ev).createOrReplaceTempView("ev")
         spark.sql(f"CREATE OR REPLACE TABLE {fq}.cards_eval_results COMMENT 'EVAL_PROTOCOL.md results per tier (sections 6 and 7), latest run' AS SELECT current_timestamp() AS evaluated_at, * FROM ev")
@@ -254,6 +263,7 @@ def main(a):
         "top20_by_tier": rows, "pooled_model_top20_rate": round(pooled_model, 4), "pooled_baseline_top20_rate": round(pooled_base, 4),
         "pooled_ratio": round(pooled_ratio, 3), "tiers_at_or_above_baseline": tiers_ok,
         "auc_pooled": round(auc_with, 4), "auc_pooled_no_macro": round(auc_without, 4), "auc_gain_from_prices": round(auc_with - auc_without, 4),
+        "auc_pooled_no_cash_flow": round(auc_without_cf, 4), "auc_gain_from_cash_flow": round(auc_with - auc_without_cf, 4),
         "claims": claims, "fairness_flags": [r for r in fr if r["flag_below_0_8"]],
         "registered_model": f"{fq}.cards_acceptance_model", "model_version": str(version), "eval_run_id": run.info.run_id,
         "targets_scored": len(out), "top20_targets": int(out.top20.sum()),

@@ -53,7 +53,7 @@ WITH typed AS (
     CAST(credit_score AS INT) AS credit_score,
     CAST(customer_since AS DATE) AS customer_since,
     preferred_channel, CAST(consent_email AS BOOLEAN) AS consent_email, CAST(consent_sms AS BOOLEAN) AS consent_sms,
-    CAST(consent_push AS BOOLEAN) AS consent_push, record_origin, origin_group, address_token, ssn_last4_token
+    CAST(consent_push AS BOOLEAN) AS consent_push, geo_designation, record_origin, origin_group, address_token, ssn_last4_token
   FROM bronze_ecif_customers
 ),
 raleigh AS (  -- Raleigh median payment by employment status, used to fill Chapel Hill
@@ -67,11 +67,16 @@ SELECT
        ELSE t.monthly_household_pmt_raw END AS monthly_household_pmt,
   (t.city = 'Chapel Hill' AND t.monthly_household_pmt_raw = 0) AS payment_filled,
   floor(datediff(DATE'2026-11-01', t.date_of_birth) / 365) AS age,
-  CASE WHEN floor(datediff(DATE'2026-11-01', t.date_of_birth) / 365) <= 28 THEN 'gen_z'
-       WHEN floor(datediff(DATE'2026-11-01', t.date_of_birth) / 365) <= 45 THEN 'millennial'
-       WHEN floor(datediff(DATE'2026-11-01', t.date_of_birth) / 365) <= 58 THEN 'gen_x'
-       WHEN floor(datediff(DATE'2026-11-01', t.date_of_birth) / 365) <= 68 THEN 'boomer'
+  -- generation by age on 2026-10-31, the source profile's bands (run 7): Gen Z under 30, Millennial 30-46, Gen X 47-60, Boomer 61-68
+  CASE WHEN floor(datediff(DATE'2026-10-31', t.date_of_birth) / 365.25) < 30 THEN 'gen_z'
+       WHEN floor(datediff(DATE'2026-10-31', t.date_of_birth) / 365.25) < 47 THEN 'millennial'
+       WHEN floor(datediff(DATE'2026-10-31', t.date_of_birth) / 365.25) < 61 THEN 'gen_x'
+       WHEN floor(datediff(DATE'2026-10-31', t.date_of_birth) / 365.25) < 69 THEN 'boomer'
        ELSE 'silent' END AS generation,
+  CASE WHEN t.annual_income < 50000 THEN 'low' WHEN t.annual_income < 150000 THEN 'medium'
+       WHEN t.annual_income < 300000 THEN 'high' ELSE 'ultra_high' END AS income_band,
+  CASE WHEN t.credit_score < 600 THEN 'subprime' WHEN t.credit_score < 650 THEN 'near_prime'
+       WHEN t.credit_score < 750 THEN 'prime' ELSE 'super_prime' END AS credit_tier,
   d.market_type, d.low_cost_market, d.metro_area, cr.campaign_region,
   CASE WHEN d.low_cost_market THEN t.annual_income BETWEEN 50000 AND 150000
        ELSE t.annual_income BETWEEN 75000 AND 250000 END AS mass_affluent,
@@ -105,20 +110,35 @@ COMMENT 'Customers held aside by a quality rule, with the rule that failed'
 AS SELECT customer_id, city, credit_score, record_origin, quarantine_reason FROM customers_checked WHERE quarantine_reason IS NOT NULL;
 
 CREATE OR REFRESH MATERIALIZED VIEW silver_accounts
-COMMENT 'One row per deposit account (checking, savings, money market)'
+COMMENT 'One row per deposit account (checking, savings, money market, CD)'
 AS SELECT DISTINCT account_id, customer_id, product, CAST(open_date AS DATE) AS open_date, status
 FROM bronze_ecif_accounts;
 
 CREATE OR REFRESH MATERIALIZED VIEW silver_balances_monthly
-COMMENT 'One row per customer per month: month-end balances by product, total, deposits and primary deposit type'
-AS SELECT DISTINCT
-  customer_id,
-  CAST(month_end AS DATE) AS month_end,
-  trunc(CAST(month_end AS DATE), 'MM') AS month,
-  CAST(checking_balance AS DECIMAL(14,2)) AS checking_balance,
-  CAST(savings_balance AS DECIMAL(14,2)) AS savings_balance,
-  CAST(money_market_balance AS DECIMAL(14,2)) AS money_market_balance,
-  CAST(checking_balance AS DECIMAL(14,2)) + CAST(savings_balance AS DECIMAL(14,2)) + CAST(money_market_balance AS DECIMAL(14,2)) AS total_balance,
-  CAST(monthly_deposits AS DECIMAL(14,2)) AS monthly_deposits,
-  primary_deposit_type
-FROM bronze_ecif_balances;
+COMMENT 'One row per customer per month: month-end balances by product, total, checking deposits and net flow, primary deposit type, and the run of consecutive months with negative checking net flow (outflows above inflows; a zero or positive month ends the run)'
+AS
+WITH b AS (
+  SELECT DISTINCT
+    customer_id,
+    CAST(month_end AS DATE) AS month_end,
+    trunc(CAST(month_end AS DATE), 'MM') AS month,
+    CAST(checking_balance AS DECIMAL(14,2)) AS checking_balance,
+    CAST(savings_balance AS DECIMAL(14,2)) AS savings_balance,
+    CAST(money_market_balance AS DECIMAL(14,2)) AS money_market_balance,
+    CAST(cd_balance AS DECIMAL(14,2)) AS cd_balance,
+    CAST(monthly_deposits AS DECIMAL(14,2)) AS monthly_deposits,
+    CAST(checking_net_flow AS DECIMAL(14,2)) AS checking_net_flow,
+    primary_deposit_type
+  FROM bronze_ecif_balances
+),
+g AS (  -- each zero or positive month starts a new group; negative months extend it
+  SELECT *, sum(CASE WHEN checking_net_flow < 0 THEN 0 ELSE 1 END) OVER (PARTITION BY customer_id ORDER BY month ROWS UNBOUNDED PRECEDING) AS grp
+  FROM b
+)
+SELECT customer_id, month_end, month, checking_balance, savings_balance, money_market_balance, cd_balance,
+  checking_balance + savings_balance + money_market_balance + cd_balance AS total_balance,
+  monthly_deposits, checking_net_flow, primary_deposit_type,
+  CAST(CASE WHEN checking_net_flow < 0
+            THEN sum(CASE WHEN checking_net_flow < 0 THEN 1 ELSE 0 END) OVER (PARTITION BY customer_id, grp ORDER BY month ROWS UNBOUNDED PRECEDING)
+            ELSE 0 END AS INT) AS neg_net_flow_run_months
+FROM g;

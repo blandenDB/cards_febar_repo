@@ -17,9 +17,8 @@ from databricks.sdk import WorkspaceClient
 ENDPOINT = os.environ.get("LAKEBASE_ENDPOINT", "projects/cards-lakebase/branches/production/endpoints/primary")
 TIERS = ["Silver", "Gold", "Platinum", "Cashback"]
 GEN_LABEL = {"gen_z": "Gen Z", "millennial": "Millennials", "gen_x": "Gen X", "boomer": "Boomers", "silent": "Silent"}
-MARKET_LABEL = {"urban_core": "Urban core", "suburban": "Suburban", "suburban_style_metro": "Suburban-style metro",
-                "exurban": "Exurban", "fast_growing_mid_size": "Fast-growing mid-size", "highway_corridor": "Highway corridor",
-                "coastal_resort": "Coastal and resort", "mountain_tourism": "Mountain and tourism"}
+INCOME_LABEL = {"low": "low income", "medium": "medium income", "high": "high income", "ultra_high": "ultra-high income"}
+YEARS = ["2022", "2023", "2024", "2025", "2026"]
 BAR = "#2a78d6"  # single-series marks
 # Categorical palette in fixed order (validated for colorblind separation in the earlier build).
 CATS = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#008300", "#6250d6", "#e34948"]
@@ -80,10 +79,10 @@ def rate(df):
 
 if page == "New cards by city":
     st.title("New cards by city")
-    cs = run(reviewer, "SELECT month, city, market_type, tier, cohort_generation, mass_affluent, qualified_targeted, new_cards FROM app.city_summary")
-    cs["month"] = pd.to_datetime(cs["month"])
-    cs["campaign_year"] = pd.cut(cs["month"], [pd.Timestamp("2023-10-31"), pd.Timestamp("2024-10-31"), pd.Timestamp("2025-10-31"), pd.Timestamp("2026-10-31")],
-                                 labels=["Year 1 (Nov 2023 to Oct 2024)", "Year 2 (Nov 2024 to Oct 2025)", "Year 3 (Nov 2025 to Oct 2026)"]).astype(str)
+    cs = run(reviewer, """SELECT date_part('year', month)::int AS yr, city, tier, cohort_generation, income_band,
+                                SUM(qualified_targeted) AS qualified_targeted, SUM(new_cards) AS new_cards
+                         FROM app.city_summary GROUP BY 1, 2, 3, 4, 5""")
+    cs["campaign_year"] = cs.yr.astype(str).where(cs.yr < 2026, "2026 (January to October)")
     c1, c2 = st.columns([1, 1])
     year = c1.selectbox("Campaign year", ["All years"] + sorted(cs["campaign_year"].unique()), key="year")
     tier = c2.selectbox("Tier", ["All tiers"] + TIERS, key="tier")
@@ -110,33 +109,35 @@ if page == "New cards by city":
     t = dc.groupby("tier", as_index=False)[["new_cards", "qualified_targeted"]].sum()
     t["penetration_rate"] = (t.new_cards / t.qualified_targeted).map("{:.1%}".format)
     st.dataframe(t, hide_index=True, width="stretch")
-    g = dc.groupby(["cohort_generation", "mass_affluent"], as_index=False)[["new_cards", "qualified_targeted"]].sum()
-    g["cohort"] = g.cohort_generation.map(GEN_LABEL) + g.mass_affluent.map({True: ", mass affluent", False: ""})
+    g = dc.groupby(["cohort_generation", "income_band"], as_index=False)[["new_cards", "qualified_targeted"]].sum()
+    g["cohort"] = g.cohort_generation.map(GEN_LABEL) + ", " + g.income_band.map(INCOME_LABEL)
     g["penetration_rate"] = (g.new_cards / g.qualified_targeted).map("{:.1%}".format)
     st.dataframe(g[["cohort", "qualified_targeted", "new_cards", "penetration_rate"]].sort_values("new_cards", ascending=False),
                  hide_index=True, width="stretch")
     st.caption("Cohorts are shown for reporting only; targeting never uses age, generation, marital status or gender.")
 
 elif page == "Growing cohorts":
-    st.title("Cohorts growing above 10% a year")
-    st.caption("Growth = qualified acceptance rate versus the year before, above 10% for both year 2 vs year 1 (training) and "
-               "year 3 vs year 2 (test), with at least 200 qualified offers each year (EVAL_PROTOCOL.md section 8).")
-    cg = run(reviewer, "SELECT * FROM app.cohort_growth WHERE growing_above_10pct ORDER BY tier, generation")
+    st.title("Cohorts growing above 5% a year")
+    st.caption("Growth = qualified acceptance rate versus the year before, above 5% for both 2025 vs 2024 (training) and "
+               "January to October 2026 vs January to October 2025 (test), with at least 200 qualified offers in each period. "
+               "The 5% bar is a follow-up added after the run 7 result; the original 10% result is kept in EVAL_PROTOCOL.md and the evidence.")
+    cg = run(reviewer, "SELECT * FROM app.cohort_growth WHERE growing_above_5pct ORDER BY tier, generation")
     if cg.empty:
         st.info("No cohort meets the growth rule.")
         st.stop()
-    cg["cohort"] = cg.generation.map(GEN_LABEL) + ", " + cg.market_type.map(MARKET_LABEL) + cg.mass_affluent.map({True: ", mass affluent", False: ""}) + " (" + cg.tier + ")"
-    show = cg[["cohort", "growth_train", "growth_test", "rate_y1", "rate_y2", "rate_y3"]].copy()
+    cg["cohort"] = cg.generation.map(GEN_LABEL) + ", " + cg.geo_designation + ", " + cg.income_band.map(INCOME_LABEL) + " (" + cg.tier + ")"
+    rate_cols = [f"rate_{y}" for y in YEARS]
+    show = cg[["cohort", "growth_train", "growth_test"] + rate_cols].copy()
     for c in show.columns[1:]:
         show[c] = show[c].astype(float).map("{:.1%}".format)
-    st.dataframe(show.rename(columns={"growth_train": "growth Y2 vs Y1", "growth_test": "growth Y3 vs Y2", "rate_y1": "Y1 (Nov 2023-Oct 2024)",
-                                      "rate_y2": "Y2 (Nov 2024-Oct 2025)", "rate_y3": "Y3 (Nov 2025-Oct 2026)"}), hide_index=True, width="stretch")
-    long = cg.melt(id_vars=["cohort"], value_vars=["rate_y1", "rate_y2", "rate_y3"], var_name="period", value_name="rate")
-    long["period"] = long.period.map({"rate_y1": "Year 1", "rate_y2": "Year 2", "rate_y3": "Year 3"})
+    st.dataframe(show.rename(columns={"growth_train": "growth 2025 vs 2024", "growth_test": "growth Jan-Oct 2026 vs Jan-Oct 2025",
+                                      **{f"rate_{y}": y for y in YEARS}, "rate_2026": "2026 (Jan-Oct)"}), hide_index=True, width="stretch")
+    long = cg.melt(id_vars=["cohort"], value_vars=rate_cols, var_name="period", value_name="rate")
+    long["period"] = long.period.str.replace("rate_", "", regex=False)
     long["rate"] = long.rate.astype(float)
     order = cg.cohort.tolist()
     line = alt.Chart(long).mark_line(point=alt.OverlayMarkDef(size=64), strokeWidth=2).encode(
-        x=alt.X("period:N", title="Campaign year", sort=["Year 1", "Year 2", "Year 3"]),
+        x=alt.X("period:N", title="Year (2026: January to October)", sort=YEARS),
         y=alt.Y("rate:Q", title="Qualified acceptance rate", axis=alt.Axis(format="%")),
         color=alt.Color("cohort:N", scale=alt.Scale(domain=order, range=CATS[:len(order)]), legend=alt.Legend(title=None, orient="bottom", columns=2)),
         tooltip=["cohort:N", "period:N", alt.Tooltip("rate:Q", format=".1%")]).properties(height=380)

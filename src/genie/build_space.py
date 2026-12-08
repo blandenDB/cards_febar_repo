@@ -11,17 +11,17 @@ import json
 import os
 
 FQ = "c360_bank.cards"
-TABLES = ["v_cdo_summary", "v_cohort_growth", "v_price_trends", "v_review_summary"]
+TABLES = ["v_cdo_summary", "v_cohort_growth", "v_cash_flow_strain", "v_price_trends", "v_review_summary"]
 
 SAMPLE_QUESTIONS = [
     "How many new cards did each city add last month?",
     "What is the Card Product Penetration Rate by tier?",
     "Which cohorts are growing above 10% a year?",
-    "How has the Gold penetration rate changed by month in Apex, Holly Springs, Greensboro and Winston-Salem?",
-    "Show monthly new Platinum cards next to gasoline prices.",
-    "How did Cashback acceptance move with gasoline prices in suburban and exurban markets?",
+    "How does Gold penetration change with months of negative cash flow, by year?",
+    "Which geo designations show the highest Gold penetration among customers with 3 months of negative cash flow?",
+    "Compare Gold groceries with Platinum travel and entertainment penetration for Millennials and Gen X by year.",
     "Compare penetration by drive with the same drive a year earlier.",
-    "How does penetration compare for mass affluent customers versus others, by market type?",
+    "How does penetration compare by income band and geo designation?",
     "How have campaign reviewers decided on the next campaign's targets, by region?",
 ]
 
@@ -29,16 +29,20 @@ INSTRUCTIONS = """\
 You answer questions from the Chief Data Officer and the Data & Analytics team at Arkterus Bank about credit card adoption by tier. All data is synthetic, except the public price data.
 
 Tables:
-- v_cdo_summary: one row per month x city x tier x generation x mass affluent flag, with campaign_year (1 to 3) and drive (1 to 12). Columns: targeted (offers sent), qualified_targeted (offers to customers who met the tier rules), new_cards (accepted offers from qualified customers), penetration_rate.
-- v_cohort_growth: one row per cohort (generation x market type x mass affluent x tier) with qualified acceptance per campaign year (rate_y1 to rate_y3, n_y1 to n_y3), growth_train (year 2 vs year 1), growth_test (year 3 vs year 2) and growing_above_10pct.
+- v_cdo_summary: one row per month x city x tier x generation x geo designation x income band x credit tier x mass affluent flag x cash_flow_strain_months x moved_since_2020, with campaign_year (1 = 2022 to 5 = 2026) and drive (1 to 20). Columns: targeted (offers sent), qualified_targeted (offers to customers who met the tier rules), new_cards (accepted offers from qualified customers), penetration_rate.
+- v_cohort_growth: one row per cohort (generation x geo_designation x income_band x tier) with qualified acceptance and offers per calendar year (rate_2022 to rate_2026, n_2022 to n_2026; 2026 is January to October), rate_2025_jan_oct, growth_train (2025 vs 2024), growth_test (January to October 2026 vs January to October 2025), growing_above_10pct (the original bar) and growing_above_5pct (a follow-up bar added after the run 7 result; say so when you use it).
+- v_cash_flow_strain: qualified acceptance by segment ('suburban_middle_class' = Millennials and Gen X, medium and high income, in Suburban, Urban/Suburban and Small City markets; or 'everyone_else'), offer_code, tier, year and cash_flow_strain_months ('0', '1', '2', '3', '4+'). Columns: qualified_targeted, new_cards, penetration_rate. Compute rates from the sums.
 - v_price_trends: monthly public prices by metro_area. CPI series are South region figures (same in every metro); gasoline_usd_per_gallon is the Lower Atlantic average; house_price_index and house_price_yoy are per metro. cpi_interpolated marks October 2025, which was not published and is interpolated.
 - v_review_summary: campaign team accept or exclude decisions on next campaign targets, by region and tier.
 
 Definitions:
 - Card Product Penetration Rate by Tier = sum(new_cards) / sum(qualified_targeted). Always compute it from the sums; never average penetration_rate across rows.
 - "New cards" means new_cards (qualified acceptances), not targeted.
-- Tiers: Silver, Gold, Platinum, Cashback. The campaign window is November 2023 to October 2026 in three campaign years (year 1 November 2023 to October 2024, year 2 November 2024 to October 2025, year 3 November 2025 to October 2026) and 12 quarterly drives (drive 1 is November 2023 to January 2024; each year has drives November to January, February to April, May to July and August to October). Customers can receive several offers over the window, at most one per drive.
+- Tiers: Silver, Gold, Platinum, Cashback. The campaign window is January 2022 to October 2026. campaign_year is the calendar year (1 = 2022 ... 5 = 2026, which runs January to October only); filter years with year(month). Drives are calendar quarters (drive 1 is January to March 2022; drive 20 is October 2026 only). Customers receive at most one offer per drive, and none after accepting a card.
 - Generations: gen_z, millennial, gen_x, boomer, silent. Mass affluent is relative to local cost of living ($50,000 to $150,000 in lower-cost markets, $75,000 to $250,000 elsewhere).
+- income_band: low (under $50,000), medium ($50,000 to $149,999), high ($150,000 to $299,999), ultra_high. credit_tier: subprime (under 600), near_prime (600 to 649), prime (650 to 749), super_prime (750 and up).
+- geo_designation: 'Urban Core', 'Urban/Suburban', 'Suburban', 'Small City', 'Exurban', 'Resort/Coastal', 'College Town'. Filter with equality on these exact values.
+- cash_flow_strain_months: how many months in a row the customer's checking outflows exceeded inflows, as of the month-end before the offer: '0', '1', '2', '3', '4+' (a string). moved_since_2020: the customer moved into their home in 2020 or later.
 - Market types: urban_core, suburban, suburban_style_metro, exurban, fast_growing_mid_size, highway_corridor, coastal_resort, mountain_tourism. Filter with equality on these exact codes.
 - Join prices to v_cdo_summary on metro_area and the previous month (prices are known one month later). For price questions, group months into price bands rather than listing single months, because monthly cells are small.
 - Return rates as fractions rounded to 4 decimal places unless asked for a percentage.
@@ -49,14 +53,13 @@ Fair lending: generation is shown for reporting and fairness monitoring only. Do
 """
 
 EXAMPLE_SQL = [
-    ("How did Cashback acceptance move with gasoline prices for non mass affluent Millennials and Gen X in suburban, exurban, suburban-style metro and fast-growing mid-size markets?",
-     f"""SELECT CASE WHEN p.gasoline_usd_per_gallon <= 3.00 THEN '1: $3.00 or less' WHEN p.gasoline_usd_per_gallon <= 3.25 THEN '2: $3.00 to $3.25' ELSE '3: above $3.25' END AS gasoline_band_prior_month,
-  SUM(s.qualified_targeted) AS qualified_targeted, SUM(s.new_cards) AS new_cards, ROUND(SUM(s.new_cards) / SUM(s.qualified_targeted), 4) AS penetration_rate
-FROM {FQ}.v_cdo_summary s
-JOIN {FQ}.v_price_trends p ON p.metro_area = s.metro_area AND p.month = add_months(s.month, -1)
-WHERE s.tier = 'Cashback' AND NOT s.mass_affluent AND s.generation IN ('millennial', 'gen_x')
-  AND s.market_type IN ('suburban', 'exurban', 'suburban_style_metro', 'fast_growing_mid_size')
-GROUP BY 1 ORDER BY 1"""),
+    ("How does Gold penetration change with months of negative cash flow, by year, for medium income Millennials and Gen X in Suburban, Urban/Suburban and Small City markets?",
+     f"""SELECT year(month) AS year, cash_flow_strain_months,
+  SUM(qualified_targeted) AS qualified_targeted, SUM(new_cards) AS new_cards, ROUND(SUM(new_cards) / SUM(qualified_targeted), 4) AS penetration_rate
+FROM {FQ}.v_cdo_summary
+WHERE tier = 'Gold' AND income_band = 'medium' AND generation IN ('millennial', 'gen_x')
+  AND geo_designation IN ('Suburban', 'Urban/Suburban', 'Small City')
+GROUP BY 1, 2 ORDER BY 1, 2"""),
     ("What is the Card Product Penetration Rate by tier?",
      f"""SELECT tier, SUM(qualified_targeted) AS qualified_targeted, SUM(new_cards) AS new_cards,
   ROUND(SUM(new_cards) / SUM(qualified_targeted), 4) AS penetration_rate

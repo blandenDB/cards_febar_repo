@@ -98,3 +98,26 @@ A result below any bar means no claim for that question. The result is recorded 
   - Section 8 (cohort growth): periods are campaign years. Growing above 10% a year = year 2 vs year 1 above 10% (training) and year 3 vs year 2 above 10% (test), at least 200 qualified offers in each year. Results by quarterly drive are reported, not claimed.
   - All bars (sections 6, 7, 9, 10) are unchanged.
 - Run 6 results are reported next to runs 1 to 5.
+
+### 2026-12-07: data and protocol change before run 7 (runs 1 to 6 kept)
+
+- **Run 6 result (kept):** as committed at the run 6 commit (`evidence/*` at de13313).
+- **Data and campaign design changes (author's choices, see `DATA_DESIGN.md`):** the source is the updated synthetic profile and monthly deposit history (381,230 customers, January 2021 to October 2026), with no added or adjusted customers. The campaign window is January 2021 to October 2026 (70 months) in 24 calendar-quarter drives, one offer per drive until a card is accepted. Card rules: no deposit minimum for any card; Gold minimum credit score 675 (was 700); Silver and Cashback 600 (were 650). Baseline acceptance about 3% (Platinum 3% to 4%); the earlier featured segments and the gasoline rule are removed; one planted cost-of-living cohort is added (Millennial and Gen X, medium and high income, Prime and Near Prime, outside Urban Core), whose Gold groceries acceptance rises with months of negative checking net flow, peaking at 3 months, and is higher for recent movers.
+- **Protocol changes:**
+  - Section 2 (split): train = 80% of customers (same hash) in campaign months 1 to 60 (2021 to 2025); test = the other 20% in months 61 to 70 (January to October 2026).
+  - Section 3 (timing): new features, all known at the prior month-end: months in a row of negative checking net flow, last month's checking net flow, and geo designation. Years at residence is floored at 0.
+  - Section 5 (baseline): unchanged; the 6-month average balance now includes CDs.
+  - Section 8 (cohort growth): cohort = generation x geo designation x income band x tier. Growing above 10% a year = 2025 vs 2024 above 10% (training) and January to October 2026 vs January to October 2025 above 10% (test), at least 200 qualified offers in each of the four periods.
+  - Generation bands follow the source profile (age on 2026-10-31: Gen Z under 30, Millennial 30 to 46, Gen X 47 to 60, Boomer 61 to 68, Silent 69 and over).
+  - All bars (sections 6, 7, 9, 10) are unchanged.
+- Run 7 results are reported next to runs 1 to 6.
+- **Amended 2026-12-07, before any run 7 result was recorded:** offers start in January 2022 instead of January 2021; 2021 stays in the balance history only, so every offer has a full count of months of negative net flow. The window is January 2022 to October 2026 (58 months, 20 calendar-quarter drives). Section 2: train = months 1 to 48 (2022 to 2025), test = months 49 to 58 (January to October 2026). Section 8 is unchanged (2025 vs 2024; January to October 2026 vs January to October 2025). A first run 7 attempt on the January 2021 window was cancelled before evaluation results were read.
+
+### 2026-12-07: follow-up tests added after the run 7 results (run 7 results kept)
+
+- **Run 7 result (kept):** beats the vendor-style list (pooled 1.60x, 4 of 4 tiers); cost-of-living price claim not met (test ROC AUC 0.5532 with price features, 0.5558 without, -0.0026); 13 of 182 cohorts with enough volume meet the 10% growth rule. Evidence: `evidence/10_eval_protocol_run7_initial.txt`.
+- **Follow-up 1, cohort growth at 5% (author's choice, added after the result):** with acceptance now around a 3% baseline, a 5% yearly growth bar is also reported: 2025 vs 2024 above 5% and January to October 2026 vs January to October 2025 above 5%, at least 200 qualified offers in each period. The 10% result is still reported next to it.
+- **Follow-up 2, cash-flow strain claim (author's choice, added after the result; replaces the price claim as the headline cost-of-living test, and the price result stays reported):**
+  - **Model test:** train the same model without the two cash-flow features (months in a row of negative checking net flow, last month's checking net flow). Claim "cash-flow strain improves targeting" only if the pooled test-set ROC AUC with them is at least 0.01 higher than without (the section 7 bar).
+  - **Descriptive test:** for Millennials and Gen X, medium and high income, in Suburban, Urban/Suburban and Small City markets, qualified Gold groceries acceptance in the test period (January to October 2026) at 3 months of strain is at least 1.5 times the rate at 0 months, with at least 200 qualified offers in each group. Claim "middle and upper middle class suburban households show financial stress that tracks consecutive months of negative checking net flow" only if met. This pattern is planted in the synthetic data (`DATA_DESIGN.md` section 5); the test shows it reaches the governed tables, not that it was discovered.
+- Both follow-ups are labelled in the README, deck and evidence as added after the run 7 result.

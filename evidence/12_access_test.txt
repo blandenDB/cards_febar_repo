@@ -1,8 +1,8 @@
 # Evidence 12: access test with a real non-admin identity
-# Captured 2026-11-23T20:20:40Z by tools/access_test.py. Synthetic data; user identities redacted.
+# Captured 2026-12-07T22:50:24Z by tools/access_test.py. Synthetic data; user identities redacted.
 
 Principal: service principal 'cards-access-tester' (application ID 77758809-8131-4dd9-8d5d-6ffc54d4548a); workspace admin: False; workspace entitlements: ['databricks-sql-access']
-UC grants: USE CATALOG c360_bank, USE SCHEMA cards, SELECT on silver_customer_identifiers, v_model_features, v_fairness_features, v_cdo_summary, v_cohort_growth, v_price_trends, v_review_summary, gold_target_scores. SQL warehouse: CAN_USE.
+UC grants: USE CATALOG c360_bank, USE SCHEMA cards, SELECT on silver_customer_identifiers, v_model_features, v_fairness_features, v_cdo_summary, v_cohort_growth, v_cash_flow_strain, v_price_trends, v_review_summary, gold_target_scores. SQL warehouse: CAN_USE.
 Personas are set by the data owner in cards_entitlements, not by the principal.
 
 ==================== dna_analyst ====================
@@ -15,32 +15,32 @@ principal
 ## identifiers: rows, regions and sample (masks and region filter)
 rows_visible  regions                                                           address_token_sample  ssn_token_sample
 ------------  ----------------------------------------------------------------  --------------------  ----------------
-182095        Charlotte,Coast,Mountains,SC Midlands and Upstate,Triad,Triangle  ***MASKED***          ***MASKED***    
+381190        Charlotte,Coast,Mountains,SC Midlands and Upstate,Triad,Triangle  ***MASKED***          ***MASKED***    
 
 ## model view: rows, and whether any protected column exists
 rows_visible  protected_columns_in_model_view
 ------------  -------------------------------
-346367        0                              
+5127116       0                              
 
 ## fairness view rows (protected attributes, analysts only)
 rows_visible
 ------------
-346367      
+5127116     
 
 ## CDO totals view
 rows_visible  new_cards
 ------------  ---------
-19918         9346     
+599073        138022   
 
 ## CDO cohort growth view
 cohorts_visible  growing_cohorts
 ---------------  ---------------
-262              6              
+351              13             
 
 ## CDO price and review views (Genie data sources)
 price_rows  review_rows
 ----------  -----------
-644         1          
+1148        1          
 
 ## read gold_penetration_by_tier directly (not granted)
 DENIED/ERROR: [INSUFFICIENT_PERMISSIONS] Insufficient privileges:
@@ -48,12 +48,12 @@ DENIED/ERROR: [INSUFFICIENT_PERMISSIONS] Insufficient privileges:
 ## target list rows by region
 campaign_region          rows_visible
 -----------------------  ------------
-Charlotte                32352       
-Coast                    38666       
-Mountains                3277        
-SC Midlands and Upstate  16180       
-Triad                    26598       
-Triangle                 64340       
+Charlotte                74641       
+Coast                    93747       
+Mountains                7869        
+SC Midlands and Upstate  36019       
+Triad                    86998       
+Triangle                 238503      
 
 ## read gold_features directly (not granted)
 DENIED/ERROR: [INSUFFICIENT_PERMISSIONS] Insufficient privileges:
@@ -77,7 +77,7 @@ principal
 ## identifiers: rows, regions and sample (masks and region filter)
 rows_visible  regions   address_token_sample  ssn_token_sample
 ------------  --------  --------------------  ----------------
-65795         Triangle  ***MASKED***          ***MASKED***    
+133748        Triangle  ***MASKED***          ***MASKED***    
 
 ## model view: rows, and whether any protected column exists
 rows_visible  protected_columns_in_model_view
@@ -110,7 +110,7 @@ DENIED/ERROR: [INSUFFICIENT_PERMISSIONS] Insufficient privileges:
 ## target list rows by region
 campaign_region  rows_visible
 ---------------  ------------
-Triangle         64340       
+Triangle         238503      
 
 ## read gold_features directly (not granted)
 DENIED/ERROR: [INSUFFICIENT_PERMISSIONS] Insufficient privileges:
@@ -149,17 +149,17 @@ rows_visible
 ## CDO totals view
 rows_visible  new_cards
 ------------  ---------
-19918         9346     
+599073        138022   
 
 ## CDO cohort growth view
 cohorts_visible  growing_cohorts
 ---------------  ---------------
-262              6              
+351              13             
 
 ## CDO price and review views (Genie data sources)
 price_rows  review_rows
 ----------  -----------
-644         1          
+1148        1          
 
 ## read gold_penetration_by_tier directly (not granted)
 DENIED/ERROR: [INSUFFICIENT_PERMISSIONS] Insufficient privileges:
@@ -239,12 +239,12 @@ DENIED/ERROR: [INSUFFICIENT_PERMISSIONS] Insufficient privileges:
 ==================== data owner check (expected counts) ====================
 campaign_region          customers
 -----------------------  ---------
-Charlotte                29404    
-Coast                    29648    
-Mountains                1323     
-SC Midlands and Upstate  24713    
-Triad                    31212    
-Triangle                 65795    
+Charlotte                38369    
+Coast                    58817    
+Mountains                4295     
+SC Midlands and Upstate  52190    
+Triad                    93771    
+Triangle                 133748   
 owner_sees_address_token
 ------------------------
 ADDR-00001CC233         

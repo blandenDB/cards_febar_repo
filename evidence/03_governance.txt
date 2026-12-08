@@ -1,5 +1,5 @@
 # Evidence 03: Unity Catalog governance for c360_bank.cards
-# Captured 2026-11-23T20:19Z
+# Captured 2026-12-07T22:48Z (run 7)
 
 ## Policy functions
 routine_name           has_body  comment                                                                                                                                               
@@ -73,31 +73,36 @@ ordinal_position  column_name              data_type
 15                zip_code                 STRING   
 16                campaign_region          STRING   
 17                market_type              STRING   
-18                low_cost_market          BOOLEAN  
-19                urban_suburban           BOOLEAN  
-20                mass_affluent            BOOLEAN  
-21                annual_income            LONG     
-22                credit_score             INT      
-23                monthly_household_pmt    DECIMAL  
-24                own_rent_home            STRING   
-25                employment_status        STRING   
-26                residence_year           INT      
-27                years_at_residence       INT      
-28                tenure_years             DECIMAL  
-29                preferred_channel        STRING   
-30                channel                  STRING   
-31                n_accounts               LONG     
-32                has_savings              BOOLEAN  
-33                has_money_market         BOOLEAN  
-34                avg6_total_balance       DECIMAL  
-35                food_at_home_3m_change   DOUBLE   
-36                gasoline_3m_change       DOUBLE   
-37                cpi_all_items_yoy        DOUBLE   
-38                used_vehicles_yoy        DOUBLE   
-39                new_vehicles_yoy         DOUBLE   
-40                gasoline_usd_per_gallon  DOUBLE   
-41                cpi_interpolated         BOOLEAN  
-42                house_price_yoy          DOUBLE   
+18                geo_designation          STRING   
+19                low_cost_market          BOOLEAN  
+20                urban_suburban           BOOLEAN  
+21                mass_affluent            BOOLEAN  
+22                annual_income            LONG     
+23                income_band              STRING   
+24                credit_score             INT      
+25                credit_tier              STRING   
+26                monthly_household_pmt    DECIMAL  
+27                own_rent_home            STRING   
+28                employment_status        STRING   
+29                residence_year           INT      
+30                years_at_residence       INT      
+31                tenure_years             DECIMAL  
+32                preferred_channel        STRING   
+33                channel                  STRING   
+34                n_accounts               LONG     
+35                has_savings              BOOLEAN  
+36                has_money_market         BOOLEAN  
+37                avg6_total_balance       DECIMAL  
+38                neg_net_flow_run_prior   INT      
+39                checking_net_flow_prior  DECIMAL  
+40                food_at_home_3m_change   DOUBLE   
+41                gasoline_3m_change       DOUBLE   
+42                cpi_all_items_yoy        DOUBLE   
+43                used_vehicles_yoy        DOUBLE   
+44                new_vehicles_yoy         DOUBLE   
+45                gasoline_usd_per_gallon  DOUBLE   
+46                cpi_interpolated         BOOLEAN  
+47                house_price_yoy          DOUBLE   
 
 ## Protected columns present in the model view (expected 0)
 protected_columns
