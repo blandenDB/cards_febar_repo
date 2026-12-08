@@ -19,13 +19,13 @@ AS_OF = pd.Timestamp("2026-11-01")                          # extract date
 WINDOW = pd.period_range("2021-01", "2026-10", freq="M")    # 70 months of balance history (run 7)
 OFFER_START = 12  # offers from January 2022 (window month 12); 2021 is balance history only, so every offer has a full strain count
 N_DRIVES = 20  # calendar-quarter drives: drive d covers window months 12+3d..14+3d; the last drive is October 2026 only
-SOURCE = "source/profile_20261207"                               # authored synthetic profile and deposit history
+SOURCE = "source/profile_20261208"                               # authored synthetic profile and deposit history
 
-TIERS = {  # min score, min income, min 6-month average deposit (no deposit minimum from run 7)
-    "Silver": (600, 40_000, 0),     # 650 before run 7 (Near Prime is 600-649)
-    "Gold": (675, 50_000, 0),       # 700 before run 7
-    "Platinum": (715, 125_000, 0),
-    "Cashback": (600, 50_000, 0),   # 650 before run 7
+TIERS = {  # min score, min income, min 6-month average deposit, max income (no deposit minimum from run 7; income maximums from run 7b)
+    "Silver": (600, 40_000, 0, 60_000),        # 650 before run 7 (Near Prime is 600-649); max $60,000 from run 7b
+    "Gold": (650, 50_000, 0, 750_000),         # 700 before run 7, 675 in run 7; max $750,000 from run 7b
+    "Platinum": (715, 150_000, 0, None),       # $125,000 before run 7b
+    "Cashback": (600, 50_000, 0, 79_999),      # 650 before run 7; max $79,999 from run 7b
 }
 OFFERS = {  # offer_code: (card, description, campaign_code)
     "SIL_BT6": ("Silver", "0% balance transfer for 6 months", "CMP-SIL-BT6"),
@@ -153,7 +153,7 @@ def main(a):
     res_year = cust.residence_year.values
     w_cohort = np.array([COHORT_WEIGHT.get((g, b), 0.0) for g, b in zip(gen, band)]) * np.array([GEO_WEIGHT.get(x, 0.0) for x in geo])
     w_cohort = np.where(np.isin(tier, COHORT_TIERS), w_cohort, 0.0)
-    qual_c = {t: (sc >= s_) & (sc <= 850) & (ic >= i_) for t, (s_, i_, _) in TIERS.items()}
+    qual_c = {t: (sc >= s_) & (sc <= 850) & (ic >= i_) & (ic <= (mx if mx is not None else np.inf)) for t, (s_, i_, _, mx) in TIERS.items()}
     join_idx = np.array([(pd.Period(d, "M") - WINDOW[0]).n for d in cust.customer_since])
     first_drive = np.clip(np.floor_divide(join_idx - OFFER_START, 3) + 1, 0, None)   # drives that start after the customer joined
     done = np.zeros(n, bool)

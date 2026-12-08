@@ -143,4 +143,5 @@ LEFT JOIN hist_total htot ON htot.customer_id = c.customer_id
 LEFT JOIN silver_balances_monthly pb ON pb.customer_id = c.customer_id AND pb.month = DATE'2026-10-01'
 LEFT JOIN silver_macro_monthly m ON m.metro_area = c.metro_area AND m.month = DATE'2026-10-01'
 LEFT JOIN silver_macro_monthly h ON h.metro_area = c.metro_area AND h.month = DATE'2026-08-01'
-WHERE c.credit_score >= r.min_credit_score AND c.annual_income >= r.min_income AND coalesce(a.avg6_total_balance, 0) >= r.min_avg6_deposit;
+WHERE c.credit_score >= r.min_credit_score AND c.annual_income >= r.min_income AND c.annual_income <= coalesce(r.max_income, c.annual_income)
+  AND coalesce(a.avg6_total_balance, 0) >= r.min_avg6_deposit;

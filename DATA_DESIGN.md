@@ -4,7 +4,7 @@ How the synthetic Arkterus Bank dataset is built. All customers are synthetic; t
 
 ## 1. Population
 
-- **Source (run 7):** a synthetic demographic profile and monthly deposit history authored for this demo: 381,230 customers in North Carolina and South Carolina (18 cities, 39 ZIPs), one row per customer per month-end from January 2021 (or the month they joined) to October 2026. Columns used: profile attributes, geo designation (Urban Core, Urban/Suburban, Suburban, Small City, Exurban, Resort/Coastal, College Town), income band, credit tier, generation, move-in year, and monthly checking, savings, money market and CD balances, checking deposits and checking net flow (credits minus debits).
+- **Source (run 7b, `source/profile_20261208`; run 7 used `profile_20261207` with 381,230 customers):** a synthetic demographic profile and monthly deposit history authored for this demo: 381,012 customers in North Carolina and South Carolina (18 cities, 39 ZIPs), one row per customer per month-end from January 2021 (or the month they joined) to October 2026. Columns used: profile attributes, geo designation (Urban Core, Urban/Suburban, Suburban, Small City, Exurban, Resort/Coastal, College Town), income band, credit tier, generation, move-in year, and monthly checking, savings, money market and CD balances, checking deposits and checking net flow (credits minus debits).
 - **No added or adjusted customers** from run 7. Earlier runs added 6,250 customers and adjusted about 226 for the segments that run 7 removes (see the run 6 version of this file in git history).
 - **Generations** use the source profile's bands (age on 2026-10-31): Gen Z under 30, Millennials 30 to 46, Gen X 47 to 60, Boomers 61 to 68, Silent 69 and over.
 - **Income bands:** low under $50,000, medium $50,000 to $149,999, high $150,000 to $299,999, ultra-high $300,000 and up. **Credit tiers:** subprime under 600, near prime 600 to 649, prime 650 to 749, super prime 750 and up.
@@ -26,6 +26,7 @@ How the synthetic Arkterus Bank dataset is built. All customers are synthetic; t
 
 - One account per product a customer holds (checking, savings, money market, CD), opened in the first month the product appears (on the joining date if held from January 2021); closed if not held in October 2026.
 - Monthly balances, checking deposits and checking net flow come from the source history; one balance file per month, January 2021 to October 2026.
+- **Seasonal pattern in the source (run 7b):** checking rises with tax refunds in March and April and is spent down May to July, so 3-month negative runs cluster at the end of July. For Millennials, medium income, Prime in Urban/Suburban, Small City, Exurban and Suburban, part of those runs come later instead: August to October (back-to-school spending, summer electricity) for 25% of the group in 2022 rising to 33% in 2026, and November to January (holiday spending, January bills) for 15% rising to 22%. These customers keep the April refund; 30% spend it in May and 30% over May and June (a 1 or 2-month shortfall), and 40% bank it. The suburbs are a larger share of the population than in run 7 (Suburban about 30% of customers, Urban Core about 20%).
 - **Cash-flow strain:** the pipeline counts the months in a row a customer's checking net flow is negative (outflows above inflows); a zero or positive month ends the run. Offers use the count at the month-end before the offer.
 
 ## 4. Campaigns
@@ -33,14 +34,14 @@ How the synthetic Arkterus Bank dataset is built. All customers are synthetic; t
 - **Window:** 58 months, January 2022 to October 2026, in 20 calendar-quarter drives (drive 1 is January to March 2022; drive 20 is October 2026 only). 2021 is balance history only, so every offer has a full count of months of negative net flow.
 - **Offers:** one offer per drive from the first drive that starts after the customer joined, until the customer accepts a card (they then hold a bank card). 380,044 customers receive at least one offer.
 - **Offer choice:** weighted among the offers the customer qualifies for (Gold groceries 40%, Cashback 25%, Silver 15%, Platinum balance transfer 10%, Platinum travel and entertainment 10%); 12% of offers are sent without regard to qualification.
-- **Card rules (no deposit minimum for any card from run 7):**
+- **Card rules (no deposit minimum for any card from run 7; income ranges from run 7b, so Silver, Gold and Cashback also have a maximum):**
 
-| Card | Min credit score | Min income | Offer |
+| Card | Min credit score | Annual income | Offer |
 |---|---|---|---|
-| Silver | 600 | $40,000 | 0% balance transfer for 6 months |
-| Gold | 675 | $50,000 | 5% cashback on groceries for 12 months |
-| Platinum | 715 | $125,000 | 0% balance transfer for 12 months; separate 5% cashback on travel and entertainment |
-| Cashback | 600 | $50,000 | 3% cashback on all purchases for 6 months |
+| Silver | 600 | $40,000 to $60,000 | 0% balance transfer for 6 months |
+| Gold | 650 | $50,000 to $750,000 | 5% cashback on groceries for 12 months |
+| Platinum | 715 | $150,000 and up | 0% balance transfer for 12 months; separate 5% cashback on travel and entertainment |
+| Cashback | 600 | $50,000 to $79,999 | 3% cashback on all purchases for 6 months |
 
 Columns generated per solicitation: date sent, card, offer, accepted or declined. The training set is 80% of customers.
 

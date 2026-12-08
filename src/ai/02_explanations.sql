@@ -10,7 +10,7 @@ WITH t AS (
   SELECT s.target_id, s.campaign_region, s.card_product, s.offer_code, c.offer_description, r.annual_fee,
          concat_ws('; ',
            concat('meets the published ', s.card_product, ' card requirements (credit score ', r.min_credit_score, '+, income $',
-                  format_number(r.min_income, 0), '+', IF(r.min_avg6_deposit > 0, concat(', 6-month average deposits $', format_number(r.min_avg6_deposit, 0), '+'), ''), ')'),
+                  format_number(r.min_income, 0), IF(r.max_income IS NULL, '+', concat(' to $', format_number(r.max_income, 0))), IF(r.min_avg6_deposit > 0, concat(', 6-month average deposits $', format_number(r.min_avg6_deposit, 0), '+'), ''), ')'),
            concat('ranked in the top ', CAST(ceil(100.0 * s.rank_in_tier / s.tier_size) AS INT), '% of qualified customers most likely to respond to ', s.card_product, ' offers'),
            concat('main factors behind that ranking: ', concat_ws(', ', s.reason_1, s.reason_2, s.reason_3))) AS facts
   FROM c360_bank.cards.gold_target_scores s

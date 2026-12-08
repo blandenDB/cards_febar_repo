@@ -9,13 +9,13 @@ AS SELECT DISTINCT campaign_code, offer_code, card_product, offer_description,
 FROM bronze_crm_campaigns;
 
 CREATE OR REFRESH MATERIALIZED VIEW silver_card_rules
-COMMENT 'Card tier qualification rules (published tier rules; from run 7 no card has a deposit minimum)'
+COMMENT 'Card tier qualification rules (published tier rules; from run 7 no card has a deposit minimum; from run 7b Silver, Gold and Cashback have an income maximum, NULL = none)'
 AS SELECT * FROM VALUES
-  ('Silver', 600, 40000, 0, 0, 18.99, 25.99),
-  ('Gold', 675, 50000, 0, 95, 14.99, 25.99),
-  ('Platinum', 715, 125000, 0, 195, 12.99, 25.99),
-  ('Cashback', 600, 50000, 0, 50, 15.99, 25.99)
-AS t(card_product, min_credit_score, min_income, min_avg6_deposit, annual_fee, apr_min, apr_max);
+  ('Silver', 600, 40000, 0, 0, 18.99, 25.99, 60000),
+  ('Gold', 650, 50000, 0, 95, 14.99, 25.99, 750000),
+  ('Platinum', 715, 150000, 0, 195, 12.99, 25.99, CAST(NULL AS INT)),
+  ('Cashback', 600, 50000, 0, 50, 15.99, 25.99, 79999)
+AS t(card_product, min_credit_score, min_income, min_avg6_deposit, annual_fee, apr_min, apr_max, max_income);
 
 CREATE TEMPORARY VIEW solicitations_checked AS
 WITH dedup AS (  -- a resent file repeats rows exactly; keep one copy, remember the first file seen
@@ -61,7 +61,8 @@ avg6 AS (  -- 6-month average total deposit balance before the solicitation mont
   GROUP BY s.solicitation_id
 )
 SELECT s.*, a.avg6_total_balance, a.avg6_months,
-  (c.credit_score >= r.min_credit_score AND c.annual_income >= r.min_income AND coalesce(a.avg6_total_balance, 0) >= r.min_avg6_deposit) AS qualified,
+  (c.credit_score >= r.min_credit_score AND c.annual_income >= r.min_income AND c.annual_income <= coalesce(r.max_income, c.annual_income)
+   AND coalesce(a.avg6_total_balance, 0) >= r.min_avg6_deposit) AS qualified,
   CAST(months_between(s.sent_month, DATE'2022-01-01') + 1 AS INT) AS campaign_month,
   year(s.sent_month) - 2021 AS campaign_year,
   CAST(ceil((months_between(s.sent_month, DATE'2022-01-01') + 1) / 3.0) AS INT) AS drive,
