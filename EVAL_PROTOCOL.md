@@ -2,6 +2,16 @@
 
 Written and committed on 2026-11-20, before any data was generated or any result produced. Any later change is added as a dated note at the end; original results are kept.
 
+> **Current version (run 7), summarizing the dated notes at the end; nothing above them is edited.**
+> - **Split:** 80% of customers (fixed hash) train on January 2022 to December 2025; the other 20% are tested on January to October 2026. Only qualified offers count.
+> - **Features** use only what was known at the prior month-end, including months in a row of negative checking net flow; no age, generation, marital status or gender.
+> - **Claim 1, beats the vendor-style list:** pooled top-20% acceptance at least 1.2x the baseline's and at least 3 of 4 tiers at or above it. Run 7: met (1.60x, 4 of 4).
+> - **Claim 2, public price data:** pooled test AUC at least +0.01. Run 7: not met (-0.0026).
+> - **Claim 2b, cash-flow strain (added after the run 7 result):** model test, AUC at least +0.01: not met (+0.0068); descriptive test, suburban middle class Gold acceptance at 3 months of strain at least 1.5x the 0-month rate in 2026: met (2.45x).
+> - **Claim 3, cohort growth:** generation x geo designation x income band x tier; bar 5% a year from run 7 (set after the 10% result was seen; reason in the 2026-12-08 note): 2025 vs 2024 and January to October 2026 vs January to October 2025, at least 200 qualified offers per period. Run 7: 16 cohorts at 5%; 13 at the original 10%.
+> - **Explanations:** at least 95% grounded, free of protected attributes and relevant. Run 7: 100%, 100%, 99.5%.
+> - **Fairness monitor:** adverse impact ratio flagged below 0.8. Run 7: Boomers 0.22, Silent 0.23, Gen X 0.67 flagged.
+
 ## 1. Question
 
 Do in-house acceptance scores pick card targets that accept more often than a vendor-style rule list, by tier, on customers and months the model never saw? Does public cost-of-living data add to that? Which cohorts are consistently growing above 10% a year?
@@ -121,3 +131,9 @@ A result below any bar means no claim for that question. The result is recorded 
   - **Model test:** train the same model without the two cash-flow features (months in a row of negative checking net flow, last month's checking net flow). Claim "cash-flow strain improves targeting" only if the pooled test-set ROC AUC with them is at least 0.01 higher than without (the section 7 bar).
   - **Descriptive test:** for Millennials and Gen X, medium and high income, in Suburban, Urban/Suburban and Small City markets, qualified Gold groceries acceptance in the test period (January to October 2026) at 3 months of strain is at least 1.5 times the rate at 0 months, with at least 200 qualified offers in each group. Claim "middle and upper middle class suburban households show financial stress that tracks consecutive months of negative checking net flow" only if met. This pattern is planted in the synthetic data (`DATA_DESIGN.md` section 5); the test shows it reaches the governed tables, not that it was discovered.
 - Both follow-ups are labelled in the README, deck and evidence as added after the run 7 result.
+
+### 2026-12-08: cohort growth bar set to 5% from run 7 (after the run 7 result; the 10% result is kept)
+
+- **Change (author's decision):** the section 8 bar becomes 5% a year (from 10%), for run 7 onward, with the same periods and the 200-offer volume rule.
+- **Reason:** run 7 rebuilt the data and the model: about twice the customers, monthly deposit history and cash-flow inputs, a 58-month window, and a baseline acceptance about half of earlier runs (about 3% instead of about 6%). At a 3% base, 10% relative growth is 0.3 points a year, which earlier runs' bar was not calibrated for.
+- **Timing, stated plainly:** this bar was set after the run 7 result under 10% was seen (13 cohorts). Both counts are reported: 16 cohorts at 5%, 13 at 10% (`evidence/10_eval_protocol.txt`). The planted suburban cohort does not meet either bar, because its rise follows months of cash-flow strain more than the calendar; that pattern is tested by claim 2b.

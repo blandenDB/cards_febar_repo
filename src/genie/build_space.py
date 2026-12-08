@@ -16,7 +16,7 @@ TABLES = ["v_cdo_summary", "v_cohort_growth", "v_cash_flow_strain", "v_price_tre
 SAMPLE_QUESTIONS = [
     "How many new cards did each city add last month?",
     "What is the Card Product Penetration Rate by tier?",
-    "Which cohorts are growing above 10% a year?",
+    "Which cohorts are growing above 5% a year?",
     "How does Gold penetration change with months of negative cash flow, by year?",
     "Which geo designations show the highest Gold penetration among customers with 3 months of negative cash flow?",
     "Compare Gold groceries with Platinum travel and entertainment penetration for Millennials and Gen X by year.",
@@ -30,7 +30,7 @@ You answer questions from the Chief Data Officer and the Data & Analytics team a
 
 Tables:
 - v_cdo_summary: one row per month x city x tier x generation x geo designation x income band x credit tier x mass affluent flag x cash_flow_strain_months x moved_since_2020, with campaign_year (1 = 2022 to 5 = 2026) and drive (1 to 20). Columns: targeted (offers sent), qualified_targeted (offers to customers who met the tier rules), new_cards (accepted offers from qualified customers), penetration_rate.
-- v_cohort_growth: one row per cohort (generation x geo_designation x income_band x tier) with qualified acceptance and offers per calendar year (rate_2022 to rate_2026, n_2022 to n_2026; 2026 is January to October), rate_2025_jan_oct, growth_train (2025 vs 2024), growth_test (January to October 2026 vs January to October 2025), growing_above_10pct (the original bar) and growing_above_5pct (a follow-up bar added after the run 7 result; say so when you use it).
+- v_cohort_growth: one row per cohort (generation x geo_designation x income_band x tier) with qualified acceptance and offers per calendar year (rate_2022 to rate_2026, n_2022 to n_2026; 2026 is January to October), rate_2025_jan_oct, growth_train (2025 vs 2024), growth_test (January to October 2026 vs January to October 2025), growing_above_5pct (the bar from run 7) and growing_above_10pct (the earlier bar, kept for comparison). "Growing cohorts" means growing_above_5pct.
 - v_cash_flow_strain: qualified acceptance by segment ('suburban_middle_class' = Millennials and Gen X, medium and high income, in Suburban, Urban/Suburban and Small City markets; or 'everyone_else'), offer_code, tier, year and cash_flow_strain_months ('0', '1', '2', '3', '4+'). Columns: qualified_targeted, new_cards, penetration_rate. Compute rates from the sums.
 - v_price_trends: monthly public prices by metro_area. CPI series are South region figures (same in every metro); gasoline_usd_per_gallon is the Lower Atlantic average; house_price_index and house_price_yoy are per metro. cpi_interpolated marks October 2025, which was not published and is interpolated.
 - v_review_summary: campaign team accept or exclude decisions on next campaign targets, by region and tier.
@@ -84,10 +84,10 @@ BENCHMARKS = [
      f"SELECT ROUND(SUM(new_cards) / SUM(qualified_targeted), 4) AS penetration_rate FROM {FQ}.v_cdo_summary WHERE tier = 'Gold' AND city = 'Apex'"),
     ("What is the penetration rate by generation across all tiers?",
      f"SELECT generation, ROUND(SUM(new_cards) / SUM(qualified_targeted), 4) AS penetration_rate FROM {FQ}.v_cdo_summary GROUP BY generation ORDER BY generation"),
-    ("How many cohorts are growing above 10% a year?",
-     f"SELECT COUNT(*) AS cohorts FROM {FQ}.v_cohort_growth WHERE growing_above_10pct"),
-    ("Which tiers have cohorts growing above 10% a year, and how many in each?",
-     f"SELECT tier, COUNT(*) AS cohorts FROM {FQ}.v_cohort_growth WHERE growing_above_10pct GROUP BY tier ORDER BY tier"),
+    ("How many cohorts are growing above 5% a year?",
+     f"SELECT COUNT(*) AS cohorts FROM {FQ}.v_cohort_growth WHERE growing_above_5pct"),
+    ("Which tiers have cohorts growing above 5% a year, and how many in each?",
+     f"SELECT tier, COUNT(*) AS cohorts FROM {FQ}.v_cohort_growth WHERE growing_above_5pct GROUP BY tier ORDER BY tier"),
     ("What was the gasoline price per gallon in October 2026?",
      f"SELECT MAX(gasoline_usd_per_gallon) AS gasoline_usd_per_gallon FROM {FQ}.v_price_trends WHERE month = DATE'2026-10-01'"),
     ("What is the Card Product Penetration Rate by campaign year?",

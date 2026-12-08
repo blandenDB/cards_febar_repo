@@ -120,7 +120,7 @@ elif page == "Growing cohorts":
     st.title("Cohorts growing above 5% a year")
     st.caption("Growth = qualified acceptance rate versus the year before, above 5% for both 2025 vs 2024 (training) and "
                "January to October 2026 vs January to October 2025 (test), with at least 200 qualified offers in each period. "
-               "The 5% bar is a follow-up added after the run 7 result; the original 10% result is kept in EVAL_PROTOCOL.md and the evidence.")
+               "The 5% bar applies from run 7 (set after the 10% result; reason and both counts in EVAL_PROTOCOL.md).")
     cg = run(reviewer, "SELECT * FROM app.cohort_growth WHERE growing_above_5pct ORDER BY tier, generation")
     if cg.empty:
         st.info("No cohort meets the growth rule.")

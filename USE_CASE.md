@@ -4,7 +4,7 @@
 
 ## 1. One-line outcome
 
-[YOUR WORDS] Arkterus Bank finds, in-house and every morning, the customer cohorts whose card acceptance is growing more than 10% a year, and shows they convert better than the vendor's targets: Card Product Penetration Rate by Tier rises from about 6% to 7.2% [ASSUMPTION], worth about $7M a year more toward the expansion plan.
+[YOUR WORDS] Arkterus Bank sees, in-house and every morning, which middle and upper middle class suburban households are under cash-flow strain and which cards they turn to, and targets them better than the vendor: Card Product Penetration Rate by Tier rises from about 3.4% to 4.1% [ASSUMPTION], worth about $7M a year more toward the expansion plan.
 
 ## 2. The problem, in the customer's words
 
@@ -38,16 +38,16 @@ Quantified pain: most of the Data & Analytics team's time goes into preparing ve
 
 ## 6. Value hypothesis in Card Product Penetration Rate by Tier
 
-Illustrative, on the synthetic dataset. Every number carries its assumption.
+Illustrative, on synthetic data. Every number carries its assumption.
 
 | Value driver | Current baseline | Expected change | Assumption | Illustrative value |
 |---|---|---|---|---|
-| Card Product Penetration Rate by Tier (accepted / qualified targeted) | about 6% overall; by tier measured in the build | to 7.2% overall | [ASSUMPTION] targeting the growing cohorts lifts acceptance by 20% relative | 20% more new cards from the same campaign volume |
+| Card Product Penetration Rate by Tier (accepted / qualified targeted) | 3.4% overall in run 7 (138,022 new cards / 4,036,744 qualified offers) | to about 4.1% overall | [ASSUMPTION] targeting the strained cohorts lifts acceptance 20% relative (measured top 20%: 1.60x the vendor-style list, synthetic) | 20% more new cards from the same campaign volume |
 | Card revenue toward expansion | up to $35M (35% of $100M) | plus 20% | [ASSUMPTION] card revenue scales with new cards | about $7M a year more toward expansion |
 | Vendor fee | about $1.2M a year [ASSUMPTION] | run alongside the vendor for one campaign cycle and compare; retire it only if the in-house targets win | [ASSUMPTION] in-house model beats the vendor's targets on the out-of-time test | up to about $1.2M a year, after the parallel cycle |
 | Data team time on vendor inputs | about 7,500 hours a year [ASSUMPTION] | down 70% | [ASSUMPTION] pipeline replaces manual pulls and validation | about 5,000 hours a year returned to analysis (capacity, not cash) |
 
-The 6-month win: the bank finds the demographic cohorts whose acceptance is consistently growing above 10% a year, and shows they convert better than the vendor's targets, worth about $7M a year more toward expansion [ASSUMPTION]. The test also compares the model with and without the public cost-of-living data, so the cost-of-living story is measured, not asserted. Stop if the in-house targets cannot beat the vendor-style baseline on held-out months (rules set in `EVAL_PROTOCOL.md` before any results).
+The 6-month win: the bank finds the cohorts under cash-flow strain and the cohorts whose acceptance is consistently growing above 5% a year, and shows its targets convert better than the vendor's, worth about $7M a year more toward expansion [ASSUMPTION]. The test also compares the model with and without the cash-flow and public price data, so the cost-of-living story is measured, not asserted. Stop if the in-house targets cannot beat the vendor-style baseline on held-out months (rules set in `EVAL_PROTOCOL.md` before any results).
 
 ## 7. The data
 

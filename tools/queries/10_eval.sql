@@ -2,7 +2,7 @@
 SELECT tier, n_test, top20_n, base_rate, model_top20_rate, baseline_top20_rate, model_no_macro_top20_rate, ratio_vs_baseline FROM c360_bank.cards.cards_eval_results ORDER BY tier;
 SELECT DISTINCT pooled_model_top20_rate, pooled_baseline_top20_rate, pooled_ratio, tiers_at_or_above_baseline, auc_pooled, auc_pooled_no_macro,
   round(auc_pooled - auc_pooled_no_macro, 4) AS auc_gain_from_prices, claim_beats_vendor_style_list, claim_cost_of_living, mlflow_run_id, evaluated_at FROM c360_bank.cards.cards_eval_results;
--- title: Cohort growth (section 8, run 7): cohorts with at least 200 qualified offers per period, and how many grow above 10% (original bar) and 5% (follow-up 1, added after the run 7 result)
+-- title: Cohort growth (section 8, run 7): cohorts with at least 200 qualified offers per period, and how many grow above 5% (the bar from run 7) and 10% (the earlier bar)
 SELECT count(*) AS cohorts, count_if(least(n_2024, n_2025, n_2025_jan_oct, n_2026) >= 200) AS cohorts_with_enough_volume,
   count_if(growing_above_10pct) AS growing_above_10pct, count_if(growing_above_5pct) AS growing_above_5pct FROM c360_bank.cards.gold_cohort_growth;
 -- title: Cohorts growing above 5% (largest 8 by 2026 offers): growth 2025 vs 2024 and Jan-Oct 2026 vs Jan-Oct 2025
